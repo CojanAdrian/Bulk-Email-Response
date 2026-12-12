@@ -404,6 +404,89 @@ async function migrateSchema(databaseName) {
   // Strip McLeod's "<CODE> - " prefix from customers saved before names were
   // cleaned on import (see src/lib/customerName.js). Case-sensitive match
   // ('c'), so only an all-caps code is ever removed. Safe to re-run.
+  // ---- Added on feature/nightline-3d. Only new tables and new nullable
+  // columns, so the previous version of the app keeps working on the same
+  // database if Railway is switched back to it. ----
+  async function addColumn(table, column, definition) {
+    const [rows] = await conn.query(
+      'SELECT COUNT(*) AS count FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+      [databaseName, table, column]
+    );
+    if (rows[0].count === 0) await conn.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+  // Gmail health: when the last check finished well, and the last error.
+  await addColumn('email_accounts', 'poll_ok_at', 'DATETIME NULL');
+  await addColumn('email_accounts', 'poll_error', 'TEXT NULL');
+  await addColumn('email_accounts', 'poll_error_at', 'DATETIME NULL');
+  // McLeod columns the import used to drop.
+  await addColumn('loads', 'max_pay', 'DECIMAL(10,2) NULL');
+  await addColumn('loads', 'total_charge', 'DECIMAL(10,2) NULL');
+  await addColumn('loads', 'distance', 'INT NULL');
+  await addColumn('loads', 'salesperson', 'VARCHAR(120) NULL');
+  await addColumn('loads', 'hold_reason', 'VARCHAR(255) NULL');
+
+  // One row per reply being sent: the claim that stops a double send.
+  await conn.query(`
+    CREATE TABLE IF NOT EXISTS send_claims (
+      inquiry_id INT PRIMARY KEY,
+      user_id INT NOT NULL,
+      state ENUM('sending','sent','failed') NOT NULL DEFAULT 'sending',
+      error TEXT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    )
+  `);
+  // What happened to each load, for its history timeline.
+  await conn.query(`
+    CREATE TABLE IF NOT EXISTS load_events (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      load_id INT NOT NULL,
+      user_id INT NULL,
+      kind VARCHAR(40) NOT NULL,
+      detail VARCHAR(500) NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_events_load (load_id, created_at)
+    )
+  `);
+  await conn.query(`
+    CREATE TABLE IF NOT EXISTS follow_ups (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      load_id INT NULL,
+      carrier_id INT NULL,
+      note VARCHAR(500) NOT NULL,
+      due_at DATETIME NOT NULL,
+      done_at DATETIME NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_followups_user (user_id, done_at, due_at)
+    )
+  `);
+  await conn.query(`
+    CREATE TABLE IF NOT EXISTS saved_views (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      name VARCHAR(80) NOT NULL,
+      view JSON NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_views_user (user_id)
+    )
+  `);
+  // What the AI read in a carrier email, and its drafted reply.
+  await conn.query(`
+    CREATE TABLE IF NOT EXISTS ai_reads (
+      inquiry_id INT PRIMARY KEY,
+      load_id INT NULL,
+      mc VARCHAR(12) NULL,
+      offer DECIMAL(10,2) NULL,
+      truck VARCHAR(120) NULL,
+      empty_at VARCHAR(160) NULL,
+      question VARCHAR(500) NULL,
+      draft TEXT NULL,
+      model VARCHAR(60) NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
   for (const table of ['loads', 'carrier_lane_history']) {
     await conn.query(
       `UPDATE ${table}

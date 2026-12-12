@@ -39,10 +39,20 @@ describe('listNewMessageIds', () => {
   test('queries with no date filter when sinceDate is null', async () => {
     googleapis.__mockGmailClient.users.messages.list.mockResolvedValue({ data: { messages: [{ id: 'm1' }, { id: 'm2' }] } });
     const ids = await listNewMessageIds('token', null);
-    expect(ids).toEqual(['m1', 'm2']);
+    // Gmail lists newest first; they come back oldest first.
+    expect(ids).toEqual(['m2', 'm1']);
     expect(googleapis.__mockGmailClient.users.messages.list).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'me', q: '', labelIds: ['INBOX'] })
     );
+  });
+
+  test('follows every page, so nothing past the first page is skipped', async () => {
+    googleapis.__mockGmailClient.users.messages.list
+      .mockResolvedValueOnce({ data: { messages: [{ id: 'm3' }, { id: 'm2' }], nextPageToken: 'p2' } })
+      .mockResolvedValueOnce({ data: { messages: [{ id: 'm1' }] } });
+    const ids = await listNewMessageIds('token', new Date('2026-08-01T00:00:00Z'));
+    expect(ids).toEqual(['m1', 'm2', 'm3']);
+    expect(googleapis.__mockGmailClient.users.messages.list.mock.calls[1][0].pageToken).toBe('p2');
   });
 
   test('queries with an after: filter when sinceDate is provided', async () => {

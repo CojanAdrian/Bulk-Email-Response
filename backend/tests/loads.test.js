@@ -299,7 +299,7 @@ describe('loads routes', () => {
       const [result] = await pool.query('INSERT INTO loads (load_number, origin_city, user_id) VALUES (?, ?, ?)', ['L1001', 'Dallas', userId]);
       const res = await agent.delete(`/api/loads/${result.insertId}`);
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ ok: true });
+      expect(res.body).toMatchObject({ ok: true, deleted: 1 });
 
       const [rows] = await pool.query('SELECT id FROM loads WHERE id = ?', [result.insertId]);
       expect(rows).toHaveLength(0);
@@ -409,7 +409,7 @@ describe('loads routes', () => {
 
       const res = await agent.post('/api/loads/bulk-delete').send({ ids: [l1.insertId, l2.insertId] });
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ deleted: 2 });
+      expect(res.body).toMatchObject({ deleted: 2 });
 
       const list = await agent.get('/api/loads');
       expect(list.body).toHaveLength(0);
@@ -423,7 +423,7 @@ describe('loads routes', () => {
 
       const res = await agent.post('/api/loads/bulk-delete').send({ ids: [mine.insertId, theirs.insertId] });
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ deleted: 1 });
+      expect(res.body).toMatchObject({ deleted: 1 });
 
       const [rows] = await pool.query('SELECT id FROM loads WHERE id = ?', [theirs.insertId]);
       expect(rows).toHaveLength(1);
@@ -438,7 +438,7 @@ describe('loads routes', () => {
 
       const res = await adminAgent.post('/api/loads/bulk-delete').send({ ids: [mine.insertId] });
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ deleted: 1 });
+      expect(res.body).toMatchObject({ deleted: 1 });
     });
 
     test('returns 400 when ids is missing or empty', async () => {
@@ -485,7 +485,7 @@ describe('loads routes', () => {
 
       const res = await agent.post('/api/loads/bulk-status').send({ ids: [l1.insertId, l2.insertId], status: 'covered' });
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ updated: 2 });
+      expect(res.body).toMatchObject({ updated: 2 });
 
       const list = await agent.get('/api/loads');
       expect(list.body.every((l) => l.status === 'covered')).toBe(true);
@@ -499,7 +499,7 @@ describe('loads routes', () => {
 
       const res = await agent.post('/api/loads/bulk-status').send({ ids: [mine.insertId, theirs.insertId], status: 'booked' });
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ updated: 1 });
+      expect(res.body).toMatchObject({ updated: 1 });
 
       const [rows] = await pool.query('SELECT status FROM loads WHERE id = ?', [theirs.insertId]);
       expect(rows[0].status).toBe('active');
@@ -531,7 +531,7 @@ describe('loads routes', () => {
 
       const res = await agent.post('/api/loads/bulk-include-rate').send({ ids: [l1.insertId, l2.insertId], includeRate: false });
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ updated: 2 });
+      expect(res.body).toMatchObject({ updated: 2 });
 
       const list = await agent.get('/api/loads');
       expect(list.body.every((l) => Number(l.include_rate) === 0)).toBe(true);
@@ -545,7 +545,7 @@ describe('loads routes', () => {
 
       const res = await agent.post('/api/loads/bulk-include-rate').send({ ids: [mine.insertId, theirs.insertId], includeRate: false });
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ updated: 1 });
+      expect(res.body).toMatchObject({ updated: 1 });
 
       const [rows] = await pool.query('SELECT include_rate FROM loads WHERE id = ?', [theirs.insertId]);
       expect(Number(rows[0].include_rate)).toBe(1);
@@ -560,7 +560,7 @@ describe('loads routes', () => {
 
       const res = await adminAgent.post('/api/loads/bulk-include-rate').send({ ids: [mine.insertId], includeRate: false });
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ updated: 1 });
+      expect(res.body).toMatchObject({ updated: 1 });
     });
 
     test('returns 400 when ids is missing or empty', async () => {
@@ -755,7 +755,7 @@ describe('loads routes', () => {
       const [result] = await pool.query('INSERT INTO loads (load_number, origin_city, target_pay, user_id) VALUES (?, ?, ?, ?)', ['L1001', 'Dallas', 1500, userId]);
       await hubAgent.patch(`/api/loads/${result.insertId}`).send({ target_pay: 1700 });
 
-      expect(wsHub.emitToUser).toHaveBeenCalledWith(userId, 'load:changed', { loadId: result.insertId });
+      expect(wsHub.emitToUser).toHaveBeenCalledWith(userId, 'load:changed', expect.objectContaining({ loadId: result.insertId, load: expect.objectContaining({ id: result.insertId }) }));
     });
 
     test('upload emits load:changed to the uploading user', async () => {
@@ -763,28 +763,28 @@ describe('loads routes', () => {
         loads: [{ load_number: 'L1001', origin_city: 'Dallas', target_pay: 1500 }],
       });
 
-      expect(wsHub.emitToUser).toHaveBeenCalledWith(userId, 'load:changed', {});
+      expect(wsHub.emitToUser).toHaveBeenCalledWith(userId, 'load:changed', expect.any(Object));
     });
 
     test('DELETE emits load:changed to the owning user with the load id', async () => {
       const [result] = await pool.query('INSERT INTO loads (load_number, origin_city, user_id) VALUES (?, ?, ?)', ['L1001', 'Dallas', userId]);
       await hubAgent.delete(`/api/loads/${result.insertId}`);
 
-      expect(wsHub.emitToUser).toHaveBeenCalledWith(userId, 'load:changed', { loadId: result.insertId, deleted: true });
+      expect(wsHub.emitToUser).toHaveBeenCalledWith(userId, 'load:changed', expect.objectContaining({ loadId: result.insertId, deleted: true }));
     });
 
     test('bulk-delete emits load:changed to the caller', async () => {
       const [result] = await pool.query('INSERT INTO loads (load_number, origin_city, user_id) VALUES (?, ?, ?)', ['L1001', 'Dallas', userId]);
       await hubAgent.post('/api/loads/bulk-delete').send({ ids: [result.insertId] });
 
-      expect(wsHub.emitToUser).toHaveBeenCalledWith(userId, 'load:changed', {});
+      expect(wsHub.emitToUser).toHaveBeenCalledWith(userId, 'load:changed', expect.any(Object));
     });
 
     test('bulk-status emits load:changed to the caller', async () => {
       const [result] = await pool.query('INSERT INTO loads (load_number, origin_city, user_id) VALUES (?, ?, ?)', ['L1001', 'Dallas', userId]);
       await hubAgent.post('/api/loads/bulk-status').send({ ids: [result.insertId], status: 'booked' });
 
-      expect(wsHub.emitToUser).toHaveBeenCalledWith(userId, 'load:changed', {});
+      expect(wsHub.emitToUser).toHaveBeenCalledWith(userId, 'load:changed', expect.any(Object));
     });
   });
 
@@ -1064,7 +1064,7 @@ describe('loads routes', () => {
       await hubAgent.post('/api/auth/login').send({ username: 'testuser', password: 'correcthorse' });
 
       const res = await hubAgent.post('/api/loads').send({ load_number: 'L1001' });
-      expect(wsHub.emitToUser).toHaveBeenCalledWith(userId, 'load:changed', { loadId: res.body.id });
+      expect(wsHub.emitToUser).toHaveBeenCalledWith(userId, 'load:changed', expect.objectContaining({ loadId: res.body.id }));
     });
   });
 

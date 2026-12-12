@@ -11,6 +11,7 @@ const LOAD_COLUMNS = [
   'dest_city', 'dest_state', 'dest_zip', 'equipment', 'raw_equipment', 'weight',
   'target_pay', 'early_pu', 'late_pu', 'late_del', 'stops',
   'commodity', 'temperature', 'comment', 'customer', 'rev_code', 'load_type',
+  'max_pay', 'total_charge', 'distance', 'salesperson', 'hold_reason',
 ];
 
 // Deliberately excludes load_number (the upload/matching key -- editing it here
@@ -23,7 +24,9 @@ const EDITABLE_FIELDS = [
   'target_pay', 'early_pu', 'late_pu', 'early_del', 'late_del', 'stops',
   'commodity', 'temperature', 'comment', 'status', 'custom_reply_body',
   'include_rate', 'extra_stops', 'customer', 'load_type',
+  'max_pay', 'total_charge', 'distance', 'salesperson', 'hold_reason',
 ];
+const MONEY_FIELDS = ['target_pay', 'max_pay', 'total_charge'];
 
 const STATUS_VALUES = ['active', 'booked', 'covered'];
 const LOAD_TYPES = ['contract', 'spot'];
@@ -66,6 +69,18 @@ function normalizeLoadBody(body) {
     const type = normalized.load_type === null || normalized.load_type === undefined ? '' : String(normalized.load_type).trim().toLowerCase();
     normalized.load_type = LOAD_TYPES.includes(type) ? type : null;
   }
+  for (const field of MONEY_FIELDS) {
+    if (!(field in normalized) || normalized[field] === null || normalized[field] === undefined) continue;
+    const n = Number(String(normalized[field]).replace(/[$,\s]/g, ''));
+    normalized[field] = normalized[field] === '' || !Number.isFinite(n) ? null : Math.round(n * 100) / 100;
+  }
+  if ('distance' in normalized && normalized.distance !== null) {
+    const n = Math.round(Number(normalized.distance));
+    normalized.distance = Number.isFinite(n) && n > 0 ? n : null;
+  }
+  for (const field of ['salesperson', 'hold_reason']) {
+    if (field in normalized) normalized[field] = normalized[field] ? String(normalized[field]).trim().slice(0, field === 'salesperson' ? 120 : 255) || null : null;
+  }
   if ('extra_stops' in normalized && Array.isArray(normalized.extra_stops)) {
     normalized.extra_stops = normalized.extra_stops.map((stop) =>
       stop && typeof stop === 'object' ? { ...stop, city: titleCaseCity(stop.city), state: upperState(stop.state) } : stop
@@ -74,8 +89,53 @@ function normalizeLoadBody(body) {
   return normalized;
 }
 
+// Runs fn inside one transaction: a multi-step change (a load and its
+// carrier history) either fully happens or does not happen at all.
+async function inTransaction(pool, fn) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await fn(conn);
+    await conn.commit();
+    return result;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
+// A line in a load's history timeline.
+function logEvent(db, loadId, userId, kind, detail = null) {
+  return db.query('INSERT INTO load_events (load_id, user_id, kind, detail) VALUES (?, ?, ?, ?)', [
+    loadId, userId || null, kind, detail === null ? null : String(detail).slice(0, 500),
+  ]);
+}
+
+const STATUS_WORDS = { active: 'Back to active', booked: 'Booked', covered: 'Covered' };
+
 function createLoadsRouter(pool, wsHub) {
   const router = express.Router();
+
+  // A change reaches the load's owner and whoever made it (they differ when
+  // an admin edits someone else's load).
+  function emitChange(req, ownerIds, payload) {
+    if (!wsHub) return;
+    for (const id of new Set([...ownerIds, req.session.userId].filter(Boolean))) wsHub.emitToUser(id, 'load:changed', payload);
+  }
+
+  // The loads among ids this user may change.
+  async function ownedLoads(req, ids, db = pool) {
+    const clean = [...new Set((ids || []).map(Number).filter(Number.isInteger))];
+    if (!clean.length) return [];
+    const isAdmin = req.session.role === 'admin';
+    const [rows] = await db.query(
+      `SELECT id, user_id, status FROM loads WHERE id IN (${clean.map(() => '?').join(', ')})${isAdmin ? '' : ' AND user_id = ?'}`,
+      isAdmin ? clean : [...clean, req.session.userId]
+    );
+    return rows;
+  }
 
   router.get('/', asyncHandler(async (req, res) => {
     const { status } = req.query;
@@ -180,8 +240,11 @@ function createLoadsRouter(pool, wsHub) {
 
     let insertId;
     try {
-      const [result] = await pool.query(`INSERT INTO loads (${columns.join(', ')}) VALUES (${placeholders})`, values);
-      insertId = result.insertId;
+      insertId = await inTransaction(pool, async (conn) => {
+        const [result] = await conn.query(`INSERT INTO loads (${columns.join(', ')}) VALUES (${placeholders})`, values);
+        await logEvent(conn, result.insertId, userId, 'created', 'Added by hand');
+        return result.insertId;
+      });
     } catch (err) {
       if (err.code === 'ER_DUP_ENTRY') {
         return res.status(409).json({ error: `A load with number "${loadNumber}" already exists` });
@@ -190,8 +253,9 @@ function createLoadsRouter(pool, wsHub) {
     }
 
     const [rows] = await pool.query('SELECT * FROM loads WHERE id = ?', [insertId]);
-    if (wsHub) wsHub.emitToUser(userId, 'load:changed', { loadId: insertId });
-    res.status(201).json(presentLoad(rows[0]));
+    const load = presentLoad(rows[0]);
+    emitChange(req, [userId], { loadId: insertId, load });
+    res.status(201).json(load);
   }));
 
   // Exact load-number lookup for the carrier lane-history form (see
@@ -213,6 +277,54 @@ function createLoadsRouter(pool, wsHub) {
     }
     const [rows] = await pool.query(`SELECT * FROM loads WHERE ${conditions.join(' AND ')}`, params);
     res.json(rows[0] ? presentLoad(rows[0]) : null);
+  }));
+
+  // The extras shown on a load: what you paid on this lane before (rate
+  // memory), its history timeline, and who asked about it.
+  router.get('/:id/insights', asyncHandler(async (req, res) => {
+    const [rows] = await pool.query('SELECT * FROM loads WHERE id = ?', [req.params.id]);
+    const load = rows[0];
+    const isAdmin = req.session.role === 'admin';
+    if (!load || (!isAdmin && load.user_id !== req.session.userId)) {
+      return res.status(404).json({ error: 'Load not found' });
+    }
+    const key = (city, state) => `${String(city || '').trim().toLowerCase()}|${String(state || '').trim().toUpperCase()}`;
+    const [paid] = await pool.query(
+      `SELECT h.rate, h.gp, h.origin_city, h.origin_state, h.dest_city, h.dest_state,
+              DATE_FORMAT(COALESCE(h.ran_at, h.created_at), '%Y-%m-%d') AS day, c.company_name AS carrier_name
+       FROM carrier_lane_history h LEFT JOIN carriers c ON c.id = h.carrier_id
+       WHERE h.user_id = ? AND h.rate IS NOT NULL AND h.origin_state = ? AND h.dest_state = ?
+       ORDER BY COALESCE(h.ran_at, h.created_at) DESC`,
+      [load.user_id, load.origin_state, load.dest_state]
+    );
+    const sameCities = paid.filter((row) => key(row.origin_city, row.origin_state) === key(load.origin_city, load.origin_state) && key(row.dest_city, row.dest_state) === key(load.dest_city, load.dest_state));
+    const runs = sameCities.length ? sameCities : paid;
+    const rates = runs.map((row) => Number(row.rate));
+    const [events] = await pool.query(
+      `SELECT e.kind, e.detail, DATE_FORMAT(e.created_at, '%Y-%m-%dT%H:%i:%s') AS at, u.username
+       FROM load_events e LEFT JOIN users u ON u.id = e.user_id WHERE e.load_id = ? ORDER BY e.created_at DESC, e.id DESC LIMIT 60`,
+      [load.id]
+    );
+    const [[asked]] = await pool.query(
+      "SELECT COUNT(*) AS total, SUM(reply_status = 'pending_review') AS waiting FROM email_inquiries WHERE matched_load_id = ?",
+      [load.id]
+    );
+    res.json({
+      rateMemory: rates.length
+        ? {
+            scope: sameCities.length ? 'lane' : 'states',
+            runs: rates.length,
+            last: rates[0],
+            lastDay: runs[0].day,
+            lastCarrier: runs[0].carrier_name || null,
+            high: Math.max(...rates),
+            low: Math.min(...rates),
+            average: Math.round(rates.reduce((a, b) => a + b, 0) / rates.length),
+          }
+        : null,
+      events,
+      inquiries: { total: Number(asked.total || 0), waiting: Number(asked.waiting || 0) },
+    });
   }));
 
   router.get('/:id', asyncHandler(async (req, res) => {
@@ -265,33 +377,47 @@ function createLoadsRouter(pool, wsHub) {
     if (body.status !== undefined && body.status !== existing.status) {
       updates.push(body.status === 'booked' ? 'booked_at = NOW()' : 'booked_at = NULL');
     }
-    values.push(req.params.id);
-    await pool.query(`UPDATE loads SET ${updates.join(', ')} WHERE id = ?`, values);
-    // Back to active means it was not booked after all: its run comes off
-    // the carrier's history too, so the carrier no longer shows this load.
-    if (body.status === 'active' && existing.status !== 'active') {
-      await pool.query('DELETE FROM carrier_lane_history WHERE load_id = ?', [req.params.id]);
-    }
-    const [rows] = await pool.query('SELECT * FROM loads WHERE id = ?', [req.params.id]);
-    if (wsHub) wsHub.emitToUser(req.session.userId, 'load:changed', { loadId: rows[0].id });
-    res.json(presentLoad(rows[0]));
+    values.push(existing.id);
+    const statusChanged = body.status !== undefined && body.status !== existing.status;
+    await inTransaction(pool, async (conn) => {
+      await conn.query(`UPDATE loads SET ${updates.join(', ')} WHERE id = ?`, values);
+      // Back to active means it was not booked after all: its run comes off
+      // the carrier's history too, so the carrier no longer shows this load.
+      if (body.status === 'active' && existing.status !== 'active') {
+        await conn.query('DELETE FROM carrier_lane_history WHERE load_id = ?', [existing.id]);
+      }
+      if (statusChanged) await logEvent(conn, existing.id, req.session.userId, `status:${body.status}`, STATUS_WORDS[body.status]);
+      const edited = EDITABLE_FIELDS.filter((f) => f !== 'status' && body[f] !== undefined);
+      if (edited.length) await logEvent(conn, existing.id, req.session.userId, 'edited', edited.join(', ').replace(/_/g, ' '));
+    });
+    const [rows] = await pool.query('SELECT * FROM loads WHERE id = ?', [existing.id]);
+    const load = presentLoad(rows[0]);
+    emitChange(req, [existing.user_id], { loadId: existing.id, load });
+    res.json(load);
   }));
 
-  router.delete('/:id', asyncHandler(async (req, res) => {
-    const [existingRows] = await pool.query('SELECT id, user_id FROM loads WHERE id = ?', [req.params.id]);
-    const existing = existingRows[0];
-    const isAdmin = req.session.role === 'admin';
-    if (!existing || (!isAdmin && existing.user_id !== req.session.userId)) {
-      return res.status(404).json({ error: 'Load not found' });
-    }
+  // Deletes loads with their carrier history in one transaction, and
+  // returns everything removed so Undo can put it back exactly.
+  async function deleteLoads(req, ids) {
+    const owned = await ownedLoads(req, ids);
+    if (!owned.length) return { deleted: 0, undo: null, owners: [], ids: [] };
+    const okIds = owned.map((row) => row.id);
+    const ph = okIds.map(() => '?').join(', ');
+    const undo = await inTransaction(pool, async (conn) => {
+      const [loads] = await conn.query(`SELECT * FROM loads WHERE id IN (${ph})`, okIds);
+      const [history] = await conn.query(`SELECT * FROM carrier_lane_history WHERE load_id IN (${ph})`, okIds);
+      await conn.query(`DELETE FROM carrier_lane_history WHERE load_id IN (${ph})`, okIds);
+      await conn.query(`DELETE FROM loads WHERE id IN (${ph})`, okIds);
+      return { loads, history };
+    });
+    return { deleted: okIds.length, undo, owners: [...new Set(owned.map((row) => row.user_id))], ids: okIds };
+  }
 
-    // A booked/covered load's carrier lane-history entry is tied to this
-    // load via load_id -- deleting the load without it would leave a
-    // carrier's history showing a lane that was actually removed/undone.
-    await pool.query('DELETE FROM carrier_lane_history WHERE load_id = ?', [req.params.id]);
-    await pool.query('DELETE FROM loads WHERE id = ?', [req.params.id]);
-    if (wsHub) wsHub.emitToUser(req.session.userId, 'load:changed', { loadId: existing.id, deleted: true });
-    res.json({ ok: true });
+  router.delete('/:id', asyncHandler(async (req, res) => {
+    const out = await deleteLoads(req, [req.params.id]);
+    if (!out.deleted) return res.status(404).json({ error: 'Load not found' });
+    emitChange(req, out.owners, { loadId: out.ids[0], ids: out.ids, deleted: true });
+    res.json({ ok: true, deleted: 1, undo: out.undo });
   }));
 
   router.post('/bulk-delete', asyncHandler(async (req, res) => {
@@ -299,23 +425,39 @@ function createLoadsRouter(pool, wsHub) {
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ error: 'ids must be a non-empty array' });
     }
+    const out = await deleteLoads(req, ids);
+    emitChange(req, out.owners, { ids: out.ids, deleted: true });
+    res.json({ deleted: out.deleted, undo: out.undo });
+  }));
+
+  // Undo a delete: the loads and their carrier history come back with the
+  // same ids. Only loads this user owned are accepted.
+  router.post('/restore', asyncHandler(async (req, res) => {
+    const undo = req.body && req.body.undo;
+    if (!undo || !Array.isArray(undo.loads) || !undo.loads.length) return res.status(400).json({ error: 'Nothing to restore' });
     const isAdmin = req.session.role === 'admin';
-    const placeholders = ids.map(() => '?').join(', ');
-    // See the single-delete route above for why lane-history rows tied to
-    // these loads need to go first -- scoped by user_id the same way the
-    // loads deletion below is, so a non-admin passing an id they don't own
-    // can't delete another user's carrier history for it.
-    const historySql = isAdmin
-      ? `DELETE FROM carrier_lane_history WHERE load_id IN (${placeholders})`
-      : `DELETE FROM carrier_lane_history WHERE load_id IN (${placeholders}) AND user_id = ?`;
-    await pool.query(historySql, isAdmin ? ids : [...ids, req.session.userId]);
-    const sql = isAdmin
-      ? `DELETE FROM loads WHERE id IN (${placeholders})`
-      : `DELETE FROM loads WHERE id IN (${placeholders}) AND user_id = ?`;
-    const params = isAdmin ? ids : [...ids, req.session.userId];
-    const [result] = await pool.query(sql, params);
-    if (wsHub) wsHub.emitToUser(req.session.userId, 'load:changed', {});
-    res.json({ deleted: result.affectedRows });
+    const loads = undo.loads.filter((load) => load && (isAdmin || load.user_id === req.session.userId));
+    const ids = new Set(loads.map((load) => load.id));
+    const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+    const toSql = (value) => {
+      if (value && typeof value === 'object') return JSON.stringify(value);
+      if (typeof value === 'string' && ISO.test(value)) return new Date(value);
+      return value;
+    };
+    const [loadCols] = await pool.query('SHOW COLUMNS FROM loads');
+    const [historyCols] = await pool.query('SHOW COLUMNS FROM carrier_lane_history');
+    const allowed = { loads: new Set(loadCols.map((c) => c.Field)), carrier_lane_history: new Set(historyCols.map((c) => c.Field)) };
+    const insert = async (conn, table, row) => {
+      const keys = Object.keys(row).filter((key) => allowed[table].has(key));
+      await conn.query(`INSERT IGNORE INTO ${table} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, keys.map((key) => toSql(row[key])));
+    };
+    await inTransaction(pool, async (conn) => {
+      for (const load of loads) await insert(conn, 'loads', load);
+      for (const row of undo.history || []) if (row && ids.has(row.load_id)) await insert(conn, 'carrier_lane_history', row);
+      for (const id of ids) await logEvent(conn, id, req.session.userId, 'restored', 'Undo');
+    });
+    emitChange(req, [...new Set(loads.map((load) => load.user_id))], { ids: [...ids] });
+    res.json({ restored: ids.size });
   }));
 
   router.post('/bulk-status', asyncHandler(async (req, res) => {
@@ -326,44 +468,47 @@ function createLoadsRouter(pool, wsHub) {
     if (!STATUS_VALUES.includes(status)) {
       return res.status(400).json({ error: `status must be one of: ${STATUS_VALUES.join(', ')}` });
     }
-    const isAdmin = req.session.role === 'admin';
-    const placeholders = ids.map(() => '?').join(', ');
-    // booked_at is assigned before status: MySQL evaluates SET left to right
-    // with already-updated values, so this still sees the old status.
-    const setClause = "booked_at = IF(? = 'booked', IF(status = 'booked', COALESCE(booked_at, NOW()), NOW()), NULL), status = ?";
-    const sql = isAdmin
-      ? `UPDATE loads SET ${setClause} WHERE id IN (${placeholders})`
-      : `UPDATE loads SET ${setClause} WHERE id IN (${placeholders}) AND user_id = ?`;
-    const params = isAdmin ? [status, status, ...ids] : [status, status, ...ids, req.session.userId];
-    const [result] = await pool.query(sql, params);
-    // Loads moved back to active come off their carriers' history (only
-    // loads this user may change).
-    if (status === 'active') {
-      await pool.query(
-        isAdmin
-          ? `DELETE FROM carrier_lane_history WHERE load_id IN (${placeholders})`
-          : `DELETE h FROM carrier_lane_history h JOIN loads l ON l.id = h.load_id WHERE h.load_id IN (${placeholders}) AND l.user_id = ?`,
-        isAdmin ? ids : [...ids, req.session.userId]
-      );
+    const owned = await ownedLoads(req, ids);
+    const okIds = owned.map((row) => row.id);
+    if (okIds.length) {
+      const ph = okIds.map(() => '?').join(', ');
+      await inTransaction(pool, async (conn) => {
+        // booked_at is assigned before status: MySQL evaluates SET left to
+        // right with already-updated values, so this still sees the old status.
+        await conn.query(
+          `UPDATE loads SET booked_at = IF(? = 'booked', IF(status = 'booked', COALESCE(booked_at, NOW()), NOW()), NULL), status = ? WHERE id IN (${ph})`,
+          [status, status, ...okIds]
+        );
+        // Loads moved back to active come off their carriers' history.
+        if (status === 'active') await conn.query(`DELETE FROM carrier_lane_history WHERE load_id IN (${ph})`, okIds);
+        for (const row of owned) if (row.status !== status) await logEvent(conn, row.id, req.session.userId, `status:${status}`, STATUS_WORDS[status]);
+      });
     }
-    if (wsHub) wsHub.emitToUser(req.session.userId, 'load:changed', {});
-    res.json({ updated: result.affectedRows });
+    emitChange(req, [...new Set(owned.map((row) => row.user_id))], { ids: okIds });
+    // What each load was before, so the change can be undone.
+    res.json({ updated: okIds.length, before: owned.map((row) => ({ id: row.id, status: row.status })) });
   }));
 
   router.post('/bulk-include-rate', asyncHandler(async (req, res) => {
     const { ids, includeRate } = req.body;
-    if (!Array.isArray(ids) || ids.length === 0) {
-      return res.status(400).json({ error: 'ids must be a non-empty array' });
+    // ids "all": every one of your active loads (Hide all rates).
+    let owned;
+    if (ids === 'all') {
+      [owned] = await pool.query("SELECT id, user_id FROM loads WHERE user_id = ? AND status = 'active'", [req.session.userId]);
+    } else {
+      if (!Array.isArray(ids) || ids.length === 0) {
+        return res.status(400).json({ error: 'ids must be a non-empty array' });
+      }
+      owned = await ownedLoads(req, ids);
     }
-    const isAdmin = req.session.role === 'admin';
-    const placeholders = ids.map(() => '?').join(', ');
-    const sql = isAdmin
-      ? `UPDATE loads SET include_rate = ? WHERE id IN (${placeholders})`
-      : `UPDATE loads SET include_rate = ? WHERE id IN (${placeholders}) AND user_id = ?`;
-    const params = isAdmin ? [includeRate ? 1 : 0, ...ids] : [includeRate ? 1 : 0, ...ids, req.session.userId];
-    const [result] = await pool.query(sql, params);
-    if (wsHub) wsHub.emitToUser(req.session.userId, 'load:changed', {});
-    res.json({ updated: result.affectedRows });
+    const okIds = owned.map((row) => row.id);
+    let affected = 0;
+    if (okIds.length) {
+      const [result] = await pool.query(`UPDATE loads SET include_rate = ? WHERE id IN (${okIds.map(() => '?').join(', ')})`, [includeRate ? 1 : 0, ...okIds]);
+      affected = result.affectedRows;
+    }
+    emitChange(req, [...new Set(owned.map((row) => row.user_id))], { ids: okIds });
+    res.json({ updated: affected });
   }));
 
   router.post('/upload', asyncHandler(async (req, res) => {
@@ -426,11 +571,13 @@ function createLoadsRouter(pool, wsHub) {
         } else {
           inserted += 1;
           existing.add(load.load_number);
+          const [[row]] = await connection.query('SELECT id FROM loads WHERE user_id = ? AND load_number = ?', [userId, load.load_number]);
+          if (row) await logEvent(connection, row.id, userId, 'imported', 'From McLeod');
         }
       }
 
       await connection.commit();
-      if (wsHub) wsHub.emitToUser(userId, 'load:changed', {});
+      emitChange(req, [userId], {});
       res.json({ inserted, updated });
     } catch (err) {
       await connection.rollback();

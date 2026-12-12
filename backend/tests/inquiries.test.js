@@ -325,6 +325,24 @@ describe('inquiries routes', () => {
       expect(sendArgs.inReplyToMessageId).toBe('<abc@mail.gmail.com>');
     });
 
+    test('two sends at once (double click, two tabs) email the carrier only once', async () => {
+      googleOAuth.getAccessToken.mockResolvedValue('fresh-access-token');
+      gmailClient.sendReply.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve({ id: 'sent1' }), 150)));
+      const [a, b] = await Promise.all([agent.post(`/api/inquiries/${inquiryId}/send`), agent.post(`/api/inquiries/${inquiryId}/send`)]);
+      expect([a.status, b.status].sort()).toEqual([200, 409]);
+      expect(gmailClient.sendReply).toHaveBeenCalledTimes(1);
+    });
+
+    test('a send that failed can be tried again', async () => {
+      googleOAuth.getAccessToken.mockResolvedValue('fresh-access-token');
+      gmailClient.sendReply.mockRejectedValueOnce(new Error('Gmail is down')).mockResolvedValueOnce({ id: 'sent1' });
+      const first = await agent.post(`/api/inquiries/${inquiryId}/send`);
+      expect(first.status).toBe(500);
+      const second = await agent.post(`/api/inquiries/${inquiryId}/send`);
+      expect(second.status).toBe(200);
+      expect(gmailClient.sendReply).toHaveBeenCalledTimes(2);
+    });
+
     test('ends the reply with the Gmail signature, formatted', async () => {
       googleOAuth.getAccessToken.mockResolvedValue('fresh-access-token');
       gmailClient.sendReply.mockResolvedValue({ id: 'sent1' });

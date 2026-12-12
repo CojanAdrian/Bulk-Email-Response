@@ -7,10 +7,12 @@ const DEFAULTS = {
   profile: { displayName: '' },
   board: { openingTab: 'loads', sort: 'newest' },
   notifications: { newInquiry: true, waitingTooLong: true, sound: false },
-  appearance: { map: true, motion: 'full' },
+  appearance: { map: true, motion: 'full', theme: 'midnight', focus: false },
+  ai: { enabled: true },
 };
 
 const TABS = ['loads', 'inquiries', 'carriers', 'customers', 'stats'];
+const THEMES = ['midnight', 'ember', 'aurora', 'daylight'];
 const SORTS = ['newest', 'pu', 'target_pay', 'origin', 'destination', 'load_number', 'equipment'];
 
 function number(min, max) {
@@ -35,7 +37,8 @@ const RULES = {
   profile: { displayName: text(80) },
   board: { openingTab: oneOf(TABS), sort: oneOf(SORTS) },
   notifications: { newInquiry: bool, waitingTooLong: bool, sound: bool },
-  appearance: { map: bool, motion: oneOf(['full', 'reduced']) },
+  appearance: { map: bool, motion: oneOf(['full', 'reduced']), theme: oneOf(THEMES), focus: bool },
+  ai: { enabled: bool },
 };
 
 // Stored settings laid over the defaults, so a setting added later shows
@@ -72,4 +75,4 @@ function applyChange(current, change) {
   return next;
 }
 
-module.exports = { DEFAULTS, withDefaults, cleanChange, applyChange };
+module.exports = { THEMES, DEFAULTS, withDefaults, cleanChange, applyChange };

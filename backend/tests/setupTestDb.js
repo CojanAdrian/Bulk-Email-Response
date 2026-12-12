@@ -5,6 +5,7 @@ function createTestPool() {
 }
 
 async function resetTables(pool) {
+  for (const table of ['send_claims', 'load_events', 'follow_ups', 'saved_views', 'ai_reads']) await pool.query(`DELETE FROM ${table}`);
   await pool.query('DELETE FROM email_inquiries');
   await pool.query('DELETE FROM carrier_offers');
   await pool.query('DELETE FROM email_accounts');

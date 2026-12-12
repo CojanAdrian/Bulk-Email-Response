@@ -39,14 +39,15 @@ function isFromColleague(fromHeader, accountEmail) {
 // rejected, so the queue only holds carriers.
 async function setAsideNonInquiries(pool, account, wsHub) {
   const [waiting] = await pool.query(
-    "SELECT id, from_address, subject FROM email_inquiries WHERE email_account_id = ? AND reply_status = 'pending_review'",
+    "SELECT id, from_address, subject, match_tier FROM email_inquiries WHERE email_account_id = ? AND reply_status = 'pending_review'",
     [account.id]
   );
   const notInquiries = waiting.filter(
     (row) =>
       isFromColleague(row.from_address, account.gmail_address) ||
       looksLikeAutomatedNotification({ from: row.from_address, subject: row.subject }) ||
-      isReplySubject(row.subject)
+      // A reply to your own Trucks on DAT email is an inquiry about that load.
+      (isReplySubject(row.subject) && row.match_tier !== 'offer')
   );
   if (notInquiries.length === 0) return 0;
   const ids = notInquiries.map((row) => row.id);
@@ -75,6 +76,9 @@ function looksLikeLoadQuestion(message) {
 }
 
 const CHECK_BATCH = 40;
+// Each check also looks a minute before the last one, for mail Gmail had
+// received but not yet listed. Messages already logged are skipped by id.
+const CHECK_OVERLAP_MS = 60 * 1000;
 
 // Inquiries you answered straight from Gmail leave the Waiting list: each
 // poll looks at the waiting inquiries checked longest ago and closes any
@@ -117,7 +121,11 @@ async function pollAccount(pool, account, wsHub) {
   }
 
   const accessToken = await getAccessToken(account.refresh_token);
-  const sinceDate = new Date(account.last_polled_at);
+  // The checkpoint is the moment Gmail was asked, a little early, never the
+  // moment the check finished: an email arriving during the check is then
+  // still "after" the next checkpoint.
+  const askedAt = new Date();
+  const sinceDate = new Date(new Date(account.last_polled_at).getTime() - CHECK_OVERLAP_MS);
   const messageIds = await listNewMessageIds(accessToken, sinceDate);
 
   const [loads] = await pool.query('SELECT * FROM loads WHERE user_id = ? AND status = ?', [account.user_id, 'active']);
@@ -142,8 +150,20 @@ async function pollAccount(pool, account, wsHub) {
       continue;
     }
 
-    // "Re:" mail is a reply in a conversation, not a new inquiry.
-    if (isReplySubject(message.subject)) continue;
+    // A reply to an email you sent this carrier about a load (Trucks on
+    // DAT) is about that load. Its subject starts with "Re:", so this is
+    // looked up before the "Re: is never an inquiry" rule below.
+    let offerLoad = null;
+    if (message.threadId) {
+      const [offers] = await pool.query(
+        'SELECT load_id FROM carrier_offers WHERE user_id = ? AND gmail_thread_id = ? ORDER BY sent_at DESC LIMIT 1',
+        [account.user_id, message.threadId]
+      );
+      if (offers.length) offerLoad = loads.find((load) => load.id === offers[0].load_id) || null;
+    }
+
+    // Any other "Re:" mail is a reply in a conversation, not a new inquiry.
+    if (isReplySubject(message.subject) && !offerLoad) continue;
 
     // Your own messages are never an inquiry, and neither are a coworker's.
     if (isFromAccount(message, account.gmail_address)) continue;
@@ -156,14 +176,6 @@ async function pollAccount(pool, account, wsHub) {
     // A reply to an email you sent this carrier about a load (Find trucks on
     // DAT) is about that load: no guessing, and your own email in the thread
     // does not count as already having answered them.
-    let offerLoad = null;
-    if (message.threadId) {
-      const [offers] = await pool.query(
-        'SELECT load_id FROM carrier_offers WHERE user_id = ? AND gmail_thread_id = ? ORDER BY sent_at DESC LIMIT 1',
-        [account.user_id, message.threadId]
-      );
-      if (offers.length) offerLoad = loads.find((load) => load.id === offers[0].load_id) || null;
-    }
 
     let cachedMatchResult = null;
     function getMatchResult() {
@@ -326,7 +338,7 @@ async function pollAccount(pool, account, wsHub) {
     }
   }
 
-  await pool.query('UPDATE email_accounts SET last_polled_at = NOW() WHERE id = ?', [account.id]);
+  await pool.query('UPDATE email_accounts SET last_polled_at = ?, poll_ok_at = NOW(), poll_error = NULL WHERE id = ?', [askedAt, account.id]);
 
   try {
     await setAsideNonInquiries(pool, account, wsHub);
@@ -336,14 +348,36 @@ async function pollAccount(pool, account, wsHub) {
   }
 }
 
+let running = null;
+
+// One check at a time: a check that runs long is never overlapped by the
+// next one (two at once could both auto-send the same reply). Each
+// account's result is kept on its row and pushed to its owner, so the app
+// can show "Gmail checked 20 s ago" or the error.
 async function pollAllAccounts(pool, wsHub) {
-  const [accounts] = await pool.query('SELECT * FROM email_accounts');
-  for (const account of accounts) {
-    try {
-      await pollAccount(pool, account, wsHub);
-    } catch (err) {
-      console.error(`Failed to poll Gmail for account ${account.id}:`, err);
+  if (running) return running;
+  running = (async () => {
+    const [accounts] = await pool.query('SELECT * FROM email_accounts');
+    for (const account of accounts) {
+      try {
+        await pollAccount(pool, account, wsHub);
+        if (wsHub) wsHub.emitToUser(account.user_id, 'gmail:health', { okAt: new Date().toISOString(), error: null });
+      } catch (err) {
+        console.error(`Failed to poll Gmail for account ${account.id}:`, err);
+        const message = String((err && err.message) || err).slice(0, 500);
+        try {
+          await pool.query('UPDATE email_accounts SET poll_error = ?, poll_error_at = NOW() WHERE id = ?', [message, account.id]);
+        } catch (saveErr) {
+          console.error('Could not save the Gmail error:', saveErr);
+        }
+        if (wsHub) wsHub.emitToUser(account.user_id, 'gmail:health', { okAt: account.poll_ok_at || null, error: message });
+      }
     }
+  })();
+  try {
+    await running;
+  } finally {
+    running = null;
   }
 }
 

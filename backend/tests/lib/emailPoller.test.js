@@ -1144,5 +1144,68 @@ describe('emailPoller', () => {
       expect(rows).toEqual([{ matched_load_id: loadRows[0].id, match_tier: 'offer', reply_status: 'pending_review' }]);
       expect(matchingEngine.matchInquiry).not.toHaveBeenCalled();
     });
+    test('a "Re:" reply to the DAT email (the usual case) is an inquiry about that load', async () => {
+      const [loadRows] = await pool.query("SELECT id FROM loads WHERE load_number = '4521'");
+      await pool.query('INSERT INTO carrier_offers (user_id, load_id, email, gmail_thread_id) VALUES (?, ?, ?, ?)', [userId, loadRows[0].id, 'dispatch@redline.com', 'offer-thread']);
+      googleOAuth.getAccessToken.mockResolvedValue('fresh-access-token');
+      gmailClient.listNewMessageIds.mockResolvedValue(['m1']);
+      gmailClient.getMessage.mockResolvedValue({
+        id: 'm1', threadId: 'offer-thread', from: 'Redline <dispatch@redline.com>', to: 'testuser@brokerage.test',
+        subject: 'Re: Dallas, TX to Atlanta, GA', body: 'We can do 2400', receivedAt: new Date('2026-08-08T08:00:00Z'),
+      });
+      const [accountRows] = await pool.query('SELECT * FROM email_accounts WHERE id = ?', [accountId]);
+      await pollAccount(pool, { ...accountRows[0], auto_send_enabled: 0 });
+      const [rows] = await pool.query('SELECT matched_load_id, match_tier, reply_status FROM email_inquiries WHERE email_account_id = ?', [accountId]);
+      expect(rows).toEqual([{ matched_load_id: loadRows[0].id, match_tier: 'offer', reply_status: 'pending_review' }]);
+    });
+
+    test('a waiting "Re:" reply to the DAT email is not set aside', async () => {
+      await pool.query(
+        "INSERT INTO email_inquiries (user_id, email_account_id, gmail_message_id, from_address, subject, received_at, reply_status, match_tier) VALUES (?, ?, 'r1', 'dispatch@redline.com', 'Re: Dallas to Atlanta', NOW(), 'pending_review', 'offer')",
+        [userId, accountId]
+      );
+      const [accountRows] = await pool.query('SELECT * FROM email_accounts WHERE id = ?', [accountId]);
+      expect(await setAsideNonInquiries(pool, accountRows[0], null)).toBe(0);
+    });
+  });
+
+  describe('never missing an email', () => {
+    test('the next check starts from when Gmail was asked, a minute early, not from when the check ended', async () => {
+      googleOAuth.getAccessToken.mockResolvedValue('fresh-access-token');
+      const before = Date.now();
+      gmailClient.listNewMessageIds.mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 1200)); // a slow check
+        return [];
+      });
+      const [accountRows] = await pool.query('SELECT * FROM email_accounts WHERE id = ?', [accountId]);
+      await pollAccount(pool, accountRows[0]);
+      const since = gmailClient.listNewMessageIds.mock.calls[0][1];
+      expect(since.getTime()).toBe(new Date(accountRows[0].last_polled_at).getTime() - 60000);
+      const [[after]] = await pool.query('SELECT last_polled_at, poll_ok_at FROM email_accounts WHERE id = ?', [accountId]);
+      // Stored to the second: the checkpoint is the start of the check.
+      expect(new Date(after.last_polled_at).getTime()).toBeLessThan(before + 1000);
+      expect(after.poll_ok_at).not.toBeNull();
+    });
+
+    test('only one check runs at a time', async () => {
+      googleOAuth.getAccessToken.mockResolvedValue('fresh-access-token');
+      let release;
+      gmailClient.listNewMessageIds.mockImplementation(() => new Promise((resolve) => { release = () => resolve([]); }));
+      const first = pollAllAccounts(pool, null);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const second = pollAllAccounts(pool, null);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      release();
+      await Promise.all([first, second]);
+      expect(gmailClient.listNewMessageIds).toHaveBeenCalledTimes(1);
+    });
+
+    test('a failed check is saved on the account for the health line', async () => {
+      googleOAuth.getAccessToken.mockRejectedValue(new Error('invalid_grant'));
+      await pollAllAccounts(pool, null);
+      const [[row]] = await pool.query('SELECT poll_error, poll_error_at FROM email_accounts WHERE id = ?', [accountId]);
+      expect(row.poll_error).toBe('invalid_grant');
+      expect(row.poll_error_at).not.toBeNull();
+    });
   });
 });

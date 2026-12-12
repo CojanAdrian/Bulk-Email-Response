@@ -7,14 +7,32 @@ function buildGmailClient(accessToken) {
   return google.gmail({ version: 'v1', auth: oauth2Client });
 }
 
+// Real email leaves this machine only in production (and in tests, where
+// Gmail is mocked), or when ALLOW_SEND=1 is set on purpose. A copy of the
+// app run locally against real Gmail connections can then never email a
+// carrier or touch their mailbox: sends are logged and skipped.
+function sendingEnabled() {
+  return ['production', 'test'].includes(process.env.NODE_ENV) || process.env.ALLOW_SEND === '1';
+}
+
+const MAX_PAGES = 20; // 20 x 100 = 2,000 emails per check, far beyond any real gap
+
+// Every inbox message after sinceDate, oldest first, following Gmail's
+// pages so nothing past the first page is ever skipped.
 async function listNewMessageIds(accessToken, sinceDate) {
   const gmail = buildGmailClient(accessToken);
   const query = sinceDate ? `after:${Math.floor(sinceDate.getTime() / 1000)}` : '';
-  const res = await gmail.users.messages.list({ userId: 'me', q: query, labelIds: ['INBOX'], maxResults: 50 });
-  if (res.data.nextPageToken) {
-    console.warn('Gmail listNewMessageIds: more than 50 messages matched in one poll window; some may be missed until the next poll.');
+  const ids = [];
+  let pageToken;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const res = await gmail.users.messages.list({ userId: 'me', q: query, labelIds: ['INBOX'], maxResults: 100, ...(pageToken ? { pageToken } : {}) });
+    ids.push(...(res.data.messages || []).map((m) => m.id));
+    pageToken = res.data.nextPageToken;
+    if (!pageToken) break;
   }
-  return (res.data.messages || []).map((m) => m.id);
+  if (pageToken) console.warn(`Gmail listNewMessageIds: stopped after ${ids.length} messages; the rest come on the next check.`);
+  // Gmail lists newest first; work oldest first so the queue fills in order.
+  return ids.reverse();
 }
 
 function decodeBase64Url(data) {
@@ -175,6 +193,10 @@ function buildRawMessage({ to, bcc, subject, body, html, inReplyToMessageId }) {
 }
 
 async function sendReply(accessToken, { to, bcc, subject, body, html, threadId, inReplyToMessageId }) {
+  if (!sendingEnabled()) {
+    console.log(`[dry run] email to ${[].concat(to, bcc || []).length} recipient(s) not sent: sending is off on this machine (set ALLOW_SEND=1 to send).`);
+    return { id: `dry-run-${Date.now()}`, threadId: threadId || `dry-run-${Date.now()}`, dryRun: true };
+  }
   const gmail = buildGmailClient(accessToken);
   const requestBody = { raw: buildRawMessage({ to, bcc, subject, body, html, inReplyToMessageId }) };
   if (threadId) {
@@ -202,6 +224,7 @@ async function getGmailSignature(accessToken, address) {
 // gone out for it -- otherwise the thread stays sitting in the inbox marked
 // unread even though it's been answered.
 async function markMessageRead(accessToken, messageId) {
+  if (!sendingEnabled()) return null;
   const gmail = buildGmailClient(accessToken);
   const res = await gmail.users.messages.modify({
     userId: 'me',
@@ -212,6 +235,7 @@ async function markMessageRead(accessToken, messageId) {
 }
 
 module.exports = {
+  sendingEnabled,
   listNewMessageIds,
   getMessage,
   extractPlainTextBody,

@@ -18,6 +18,11 @@ export const OPTIONAL_COLS = {
   origZip: ['origin zip', 'origin postal code', 'orig zip', 'orig zip code', 'pickup zip', 'pu zip', 'origin postal', 'origin zip code'],
   customer: ['customer', 'customer name', 'bill to', 'bill to name'],
   revCode: ['rev code', 'revenue code', 'rev', 'load type', 'order type'],
+  maxPay: ['max pay', 'maximum pay'],
+  totalCharge: ['total charge', 'total charges', 'customer charge'],
+  distance: ['distance', 'miles', 'total miles'],
+  salesperson: ['salesperson', 'sales person', 'sales rep'],
+  holdReason: ['hold reason'],
   destZip: ['dest zip', 'destination zip', 'dest postal code', 'dest zip code', 'delivery zip', 'del zip', 'drop zip', 'destination postal', 'destination postal code', 'destination zip code'],
 };
 
@@ -173,6 +178,13 @@ function mapRowToLoad(row, colMap) {
     // McLeod "Rev Code" (CONT / SPOT): the backend turns it into the load's
     // contract-vs-spot type. Same "only when the column exists" rule.
     ...(colMap.revCode ? { rev_code: cleanText(row[colMap.revCode]) || null } : {}),
+    // The rest of what McLeod knows about the load, each only when its
+    // column exists: what the customer pays, the most we may pay, miles.
+    ...(colMap.maxPay ? { max_pay: parseMoney(row[colMap.maxPay]) } : {}),
+    ...(colMap.totalCharge ? { total_charge: parseMoney(row[colMap.totalCharge]) } : {}),
+    ...(colMap.distance ? { distance: parseInt(cleanText(row[colMap.distance]).replace(/[^0-9.]/g, ''), 10) || null } : {}),
+    ...(colMap.salesperson ? { salesperson: cleanText(row[colMap.salesperson]) || null } : {}),
+    ...(colMap.holdReason ? { hold_reason: cleanText(row[colMap.holdReason]) || null } : {}),
   };
 }
 

@@ -120,6 +120,9 @@ describe('gmail routes', () => {
         connectedAt: expect.any(String),
         autoSendEnabled: true,
         signature: '',
+        pollOkAt: null,
+        pollError: null,
+        pollErrorAt: null,
       });
 
       const statusRes = await agent.get('/api/gmail/status');

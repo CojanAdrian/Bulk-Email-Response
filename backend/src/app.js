@@ -14,6 +14,7 @@ const createSettingsRouter = require('./routes/settings');
 const createStatsRouter = require('./routes/stats');
 const createPlacesRouter = require('./routes/places');
 const { createOffersRouter } = require('./routes/offers');
+const { createAssistRouter } = require('./routes/assist');
 const requireAuth = require('./middleware/requireAuth');
 const { createMemoryStore } = require('./lib/sessionStore');
 
@@ -34,7 +35,8 @@ function createApp(pool, wsHub, store) {
   const app = express();
 
   app.use(cors({ origin: process.env.FRONTEND_ORIGIN, credentials: true }));
-  app.use(express.json());
+  // Room for a 300-load McLeod import or the Undo of a large delete.
+  app.use(express.json({ limit: '10mb' }));
   app.use(session({
     store: store || createMemoryStore(),
     secret: process.env.SESSION_SECRET,
@@ -59,6 +61,7 @@ function createApp(pool, wsHub, store) {
   app.use('/api/stats', requireAuth, createStatsRouter(pool));
   app.use('/api/places', requireAuth, createPlacesRouter());
   app.use('/api/offers', requireAuth, createOffersRouter(pool));
+  app.use('/api/assist', requireAuth, createAssistRouter(pool, wsHub));
 
   if (fs.existsSync(FRONTEND_INDEX_PATH)) {
     app.use(express.static(FRONTEND_DIST_PATH));

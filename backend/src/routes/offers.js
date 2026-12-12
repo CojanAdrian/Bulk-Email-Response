@@ -68,24 +68,38 @@ function createOffersRouter(pool) {
     }
     if (toSend.length) {
       // One email to yourself with every carrier in Bcc: nobody sees the others.
+      let sent = null;
+      let sendError = null;
       try {
-        const sent = await sendReply(accessToken, {
+        sent = await sendReply(accessToken, {
           to: account.gmail_address,
           bcc: toSend.map((r) => r.email),
           subject: String(subject).trim(),
           body: signed.text,
           html: signed.html,
         });
+      } catch (err) {
+        sendError = err;
+      }
+      if (sendError) {
+        for (const r of toSend) results.push({ email: r.email, ok: false, error: sendError.message || 'Could not send.' });
+      } else {
+        // The email went out: every carrier counts as emailed even if
+        // saving the list fails, so nobody is reported "failed" (and then
+        // emailed again) after all.
         for (const r of toSend) {
-          await pool.query(
-            `INSERT INTO carrier_offers (user_id, load_id, email, carrier_name, carrier_mc, gmail_thread_id, gmail_message_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [req.session.userId, load.id, r.email, r.name, r.mc, sent?.threadId || null, sent?.id || null]
-          );
+          try {
+            await pool.query(
+              `INSERT INTO carrier_offers (user_id, load_id, email, carrier_name, carrier_mc, gmail_thread_id, gmail_message_id)
+               VALUES (?, ?, ?, ?, ?, ?, ?)`,
+              [req.session.userId, load.id, r.email, r.name, r.mc, sent?.threadId || null, sent?.id || null]
+            );
+          } catch (err) {
+            console.error(`Trucks on DAT: emailed ${r.email} but could not save it:`, err);
+          }
           results.push({ email: r.email, ok: true });
         }
-      } catch (err) {
-        for (const r of toSend) results.push({ email: r.email, ok: false, error: err.message || 'Could not send.' });
+        pool.query("INSERT INTO load_events (load_id, user_id, kind, detail) VALUES (?, ?, 'offered', ?)", [load.id, req.session.userId, `Emailed ${toSend.length} carrier${toSend.length === 1 ? '' : 's'} from DAT`]).catch(() => {});
       }
     }
     return res.json({ results, sent: results.filter((r) => r.ok).length });

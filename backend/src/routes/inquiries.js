@@ -3,7 +3,7 @@ const asyncHandler = require('../lib/asyncHandler');
 const { getAccessToken } = require('../lib/googleOAuth');
 const { sendReply, markMessageRead } = require('../lib/gmailClient');
 const { signedReplyFor } = require('../lib/signature');
-const { INQUIRY_JOIN_FIELDS, attachLiveReplyBody, fetchInquiryWithLoad } = require('../lib/inquiryQueries');
+const { INQUIRY_JOIN_FIELDS, INQUIRY_JOINS, attachLiveReplyBody, fetchInquiryWithLoad } = require('../lib/inquiryQueries');
 
 function replySubject(originalSubject) {
   const subject = originalSubject || '';
@@ -20,8 +20,7 @@ function createInquiriesRouter(pool, wsHub) {
     const params = [req.session.userId];
     let sql = `
       SELECT ei.*, ${INQUIRY_JOIN_FIELDS}
-      FROM email_inquiries ei
-      LEFT JOIN loads l ON l.id = ei.matched_load_id
+      FROM email_inquiries ei ${INQUIRY_JOINS}
       WHERE ei.user_id = ?`;
     if (reply_status) {
       sql += ' AND ei.reply_status = ?';
@@ -69,17 +68,45 @@ function createInquiriesRouter(pool, wsHub) {
     if (!draftBody || !draftBody.trim()) {
       throw Object.assign(new Error('Reply body cannot be empty.'), { status: 400 });
     }
-    const accessToken = await getAccessToken(accountRows[0].refresh_token);
-    const signed = await signedReplyFor(accountRows[0], accessToken, draftBody);
-    const body = signed.text;
-    await sendReply(accessToken, {
-      to: inquiry.from_address,
-      subject: replySubject(inquiry.subject),
-      body,
-      html: signed.html,
-      threadId: inquiry.gmail_thread_id,
-      inReplyToMessageId: inquiry.gmail_in_reply_to,
-    });
+
+    // Claim the reply before sending: a second click, a second tab or a
+    // retried request finds the claim and stops, so a carrier never gets
+    // the same reply twice. Only a send that failed may be tried again.
+    try {
+      await pool.query("INSERT INTO send_claims (inquiry_id, user_id, state) VALUES (?, ?, 'sending')", [inquiry.id, userId]);
+    } catch (err) {
+      if (err.code !== 'ER_DUP_ENTRY') throw err;
+      const [[claim]] = await pool.query('SELECT state FROM send_claims WHERE inquiry_id = ?', [inquiry.id]);
+      if (claim && claim.state === 'sent') {
+        // Sent earlier but not recorded on the inquiry: record it now.
+        await pool.query("UPDATE email_inquiries SET reply_status = 'sent', reply_sent_at = COALESCE(reply_sent_at, NOW()) WHERE id = ?", [inquiry.id]);
+        throw Object.assign(new Error('This reply was already sent.'), { status: 409 });
+      }
+      const [retry] = await pool.query("UPDATE send_claims SET state = 'sending', error = NULL WHERE inquiry_id = ? AND state = 'failed'", [inquiry.id]);
+      if (!retry.affectedRows) throw Object.assign(new Error('This reply is already being sent.'), { status: 409 });
+    }
+
+    let body;
+    let accessToken;
+    try {
+      accessToken = await getAccessToken(accountRows[0].refresh_token);
+      const signed = await signedReplyFor(accountRows[0], accessToken, draftBody);
+      body = signed.text;
+      await sendReply(accessToken, {
+        to: inquiry.from_address,
+        subject: replySubject(inquiry.subject),
+        body,
+        html: signed.html,
+        threadId: inquiry.gmail_thread_id,
+        inReplyToMessageId: inquiry.gmail_in_reply_to,
+      });
+    } catch (err) {
+      await pool.query("UPDATE send_claims SET state = 'failed', error = ? WHERE inquiry_id = ?", [String(err.message || err).slice(0, 500), inquiry.id]);
+      throw err;
+    }
+    // Recorded as sent first, so even if the next steps fail it is never
+    // sent again.
+    await pool.query("UPDATE send_claims SET state = 'sent' WHERE inquiry_id = ?", [inquiry.id]);
 
     // Best-effort -- the reply itself already went out, so a failure here
     // (e.g. a transient Gmail API error) shouldn't roll that back or block
@@ -94,6 +121,9 @@ function createInquiriesRouter(pool, wsHub) {
       "UPDATE email_inquiries SET reply_status = 'sent', reply_body = ?, reply_sent_at = NOW() WHERE id = ?",
       [body, inquiry.id]
     );
+    if (inquiry.matched_load_id) {
+      pool.query("INSERT INTO load_events (load_id, user_id, kind, detail) VALUES (?, ?, 'replied', ?)", [inquiry.matched_load_id, userId, String(inquiry.from_address || '').slice(0, 200)]).catch(() => {});
+    }
 
     const [updated] = await pool.query('SELECT * FROM email_inquiries WHERE id = ?', [inquiry.id]);
     if (wsHub) wsHub.emitToUser(userId, 'inquiry:updated', updated[0]);

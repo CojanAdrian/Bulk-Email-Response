@@ -8,7 +8,7 @@ function createGmailRouter(pool, wsHub) {
 
   async function fetchStatus(userId) {
     const [rows] = await pool.query(
-      'SELECT gmail_address, connected_at, auto_send_enabled, signature FROM email_accounts WHERE user_id = ?',
+      'SELECT gmail_address, connected_at, auto_send_enabled, signature, last_polled_at, poll_ok_at, poll_error, poll_error_at FROM email_accounts WHERE user_id = ?',
       [userId]
     );
     if (rows.length === 0) return { connected: false };
@@ -18,6 +18,10 @@ function createGmailRouter(pool, wsHub) {
       connectedAt: rows[0].connected_at,
       autoSendEnabled: Boolean(rows[0].auto_send_enabled),
       signature: rows[0].signature || '',
+      // Health: when Gmail was last checked fine, and the last error.
+      pollOkAt: rows[0].poll_ok_at || null,
+      pollError: rows[0].poll_error || null,
+      pollErrorAt: rows[0].poll_error_at || null,
     };
   }
 
