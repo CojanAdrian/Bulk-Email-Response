@@ -21,7 +21,7 @@ const PROBLEMS = {
   400: 'Gemini refused the request.',
   401: 'Gemini says the API key is not valid. Check GEMINI_API_KEY in Railway.',
   403: 'Gemini says the API key is not allowed to use this model. Check GEMINI_API_KEY in Railway.',
-  402: 'Gemini says the prepaid credit on this key's Google project is used up. Use a key from a project without billing (free tier) or add credit in Google AI Studio.',
+  402: 'Gemini says the prepaid credit on the Google project of this key is used up. Use a key from a project without billing (free tier) or add credit in Google AI Studio.',
   429: 'The free Gemini limit is used up for now. Try again in a minute.',
 };
 
