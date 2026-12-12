@@ -1,6 +1,17 @@
 const express = require('express');
 const asyncHandler = require('../lib/asyncHandler');
 const ai = require('../lib/ai');
+const { withCoords } = require('../lib/cityCoords');
+
+// Road miles from the two cities' coordinates, the same estimate the map uses.
+function estimateMiles(load) {
+  const c = withCoords(load, '');
+  const lat1 = Number(c.origin_lat), lng1 = Number(c.origin_lng), lat2 = Number(c.dest_lat), lng2 = Number(c.dest_lng);
+  if (![lat1, lng1, lat2, lng2].every(Number.isFinite)) return null;
+  const rad = Math.PI / 180;
+  const h = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lng2 - lng1) * rad) / 2) ** 2;
+  return Math.round((2 * 3958.8 * Math.asin(Math.sqrt(h)) * 1.17) / 10) * 10;
+}
 const { composeReply } = require('../lib/replyComposer');
 const { fetchInquiryWithLoad } = require('../lib/inquiryQueries');
 
@@ -61,7 +72,7 @@ function createAssistRouter(pool, wsHub) {
       const standard = load.custom_reply_body || composeReply(load);
       if (standard) draft = await ai.draftReply(email, standard, load, Boolean(load.include_rate) && load.target_pay !== null);
     }
-    if (!read && !draft) return res.status(502).json({ error: 'AI did not answer. The standard reply is ready to use.' });
+    if (!read && !draft) return res.status(502).json({ error: `${ai.problem() || 'AI did not answer.'} The standard reply is ready to use.` });
     await pool.query(
       `INSERT INTO ai_reads (inquiry_id, load_id, mc, offer, truck, empty_at, question, draft, model) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE load_id = VALUES(load_id), mc = VALUES(mc), offer = VALUES(offer), truck = VALUES(truck),
@@ -82,8 +93,9 @@ function createAssistRouter(pool, wsHub) {
     if (!ai.configured()) return res.status(400).json({ error: 'AI is not set up. Add GEMINI_API_KEY in Railway.' });
     if (!(await aiAllowed(userId))) return res.status(400).json({ error: 'AI is turned off in Settings.' });
     const [loads] = await pool.query(
-      `SELECT load_number, status, origin_city, origin_state, dest_city, dest_state, equipment, target_pay, max_pay, total_charge,
-              customer, DATE_FORMAT(early_pu, '%Y-%m-%d %H:%i') AS pickup, DATE_FORMAT(booked_at, '%Y-%m-%d') AS booked
+      `SELECT load_number, status, origin_city, origin_state, dest_city, dest_state, equipment, weight, commodity, distance, target_pay, max_pay, total_charge,
+              customer, DATE_FORMAT(early_pu, '%Y-%m-%d %H:%i') AS pickup, DATE_FORMAT(early_del, '%Y-%m-%d %H:%i') AS delivery,
+              DATE_FORMAT(booked_at, '%Y-%m-%d') AS booked
        FROM loads WHERE user_id = ? AND (status = 'active' OR updated_at >= NOW() - INTERVAL 120 DAY)
        ORDER BY updated_at DESC LIMIT 400`,
       [userId]
@@ -97,8 +109,12 @@ function createAssistRouter(pool, wsHub) {
     );
     const [[waiting]] = await pool.query("SELECT COUNT(*) AS n FROM email_inquiries WHERE user_id = ? AND reply_status = 'pending_review'", [userId]);
     const [[today]] = await pool.query("SELECT DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS d");
-    const text = await ai.answer(question, { today: today.d, waitingInquiries: Number(waiting.n), loads, carrierRuns: runs });
-    if (!text) return res.status(502).json({ error: 'AI did not answer. Try again in a moment.' });
+    // Miles by road (McLeod's distance, else estimated from the two cities),
+    // so "longest", "per mile" and similar questions can be answered.
+    const facts = loads.map((load) => ({ ...load, miles: Number(load.distance) > 0 ? Math.round(Number(load.distance)) : estimateMiles(load) }));
+    for (const load of facts) delete load.distance;
+    const text = await ai.answer(question, { today: today.d, waitingInquiries: Number(waiting.n), loads: facts, carrierRuns: runs });
+    if (!text) return res.status(502).json({ error: ai.problem() || 'AI did not answer. Try again in a moment.' });
     res.json({ answer: text });
   }));
 

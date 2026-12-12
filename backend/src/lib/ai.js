@@ -1,16 +1,36 @@
 // The only place the beta talks to an AI model (Google Gemini). Every
 // function returns null when AI is off, unconfigured, slow or failing, and
 // callers then work exactly as without AI.
-const TIMEOUT_MS = 12000;
+const TIMEOUT_MS = 25000;
+// Tried in order: your GEMINI_MODEL (or 2.5 Flash), then Google's alias for
+// its current Flash model, in case the first is retired or not on your key.
+const FALLBACK_MODEL = 'gemini-flash-latest';
+
+// Why the last call failed, in words for the person: shown instead of a
+// bare "AI did not answer".
+let lastProblem = null;
+function problem() {
+  return lastProblem;
+}
 
 function configured() {
   return Boolean(process.env.GEMINI_API_KEY);
 }
 
-async function generate(prompt, { json = true, maxTokens = 800 } = {}) {
-  if (!configured()) return null;
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const PROBLEMS = {
+  400: 'Gemini refused the request.',
+  401: 'Gemini says the API key is not valid. Check GEMINI_API_KEY in Railway.',
+  403: 'Gemini says the API key is not allowed to use this model. Check GEMINI_API_KEY in Railway.',
+  429: 'The free Gemini limit is used up for now. Try again in a minute.',
+};
+
+async function callModel(model, prompt, { json, maxTokens }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const generationConfig = { temperature: 0.2, maxOutputTokens: maxTokens, ...(json ? { responseMimeType: 'application/json' } : {}) };
+  // 2.5 Flash "thinks" first, and its thinking counts against the output
+  // limit: with a small limit the answer came back empty. These short jobs
+  // need no thinking.
+  if (/2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
@@ -18,28 +38,60 @@ async function generate(prompt, { json = true, maxTokens = 800 } = {}) {
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens, ...(json ? { responseMimeType: 'application/json' } : {}) },
-      }),
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig }),
     });
     if (!res.ok) {
-      console.error('Gemini error', res.status);
-      return null;
+      const detail = (await res.text().catch(() => '')).slice(0, 300);
+      console.error(`Gemini ${model} error ${res.status}: ${detail}`);
+      return { status: res.status, problem: PROBLEMS[res.status] || `Gemini answered with an error (${res.status}).` };
     }
     const data = await res.json();
-    const text = (((data.candidates || [])[0] || {}).content || {}).parts?.map((p) => p.text || '').join('') || '';
-    if (!json) return { text: text.trim(), model };
-    try {
-      return { ...JSON.parse(text), model };
-    } catch {
-      return null;
+    const candidate = (data.candidates || [])[0] || {};
+    const text = ((candidate.content || {}).parts || []).map((p) => p.text || '').join('').trim();
+    if (!text) {
+      const why = candidate.finishReason || (data.promptFeedback && data.promptFeedback.blockReason) || 'no text';
+      console.error(`Gemini ${model} gave no answer: ${why}`);
+      return { problem: why === 'SAFETY' || why === 'PROHIBITED_CONTENT' ? 'Gemini would not answer that.' : 'Gemini sent back an empty answer. Try again.' };
     }
+    return { text };
   } catch (err) {
-    if (err.name !== 'AbortError') console.error('Gemini failed:', err.message);
-    return null;
+    const slow = err.name === 'AbortError';
+    console.error(`Gemini ${model} failed: ${slow ? 'took too long' : err.message}`);
+    return { problem: slow ? 'Gemini took too long. Try again.' : 'Could not reach Gemini.' };
   } finally {
     clearTimeout(timer);
+  }
+}
+
+async function generate(prompt, { json = true, maxTokens = 1024 } = {}) {
+  lastProblem = null;
+  if (!configured()) {
+    lastProblem = 'AI is not set up. Add GEMINI_API_KEY in Railway.';
+    return null;
+  }
+  const first = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const models = first === FALLBACK_MODEL ? [first] : [first, FALLBACK_MODEL];
+  let out = null;
+  for (const model of models) {
+    out = await callModel(model, prompt, { json, maxTokens });
+    // Only a missing or refused model is worth trying the other one for.
+    if (out.text || (out.status !== 404 && out.status !== 400)) {
+      if (out.text) return finish(out.text, model, json);
+      break;
+    }
+  }
+  lastProblem = out.problem;
+  return null;
+}
+
+function finish(text, model, json) {
+  if (!json) return { text, model };
+  try {
+    return { ...JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')), model };
+  } catch {
+    console.error('Gemini sent JSON that could not be read');
+    lastProblem = 'Gemini sent back something unreadable. Try again.';
+    return null;
   }
 }
 
@@ -91,7 +143,7 @@ Answer the carrier's question if the facts above answer it; if they do not, say 
 Carrier's email:
 Subject: ${subject}
 ${String(body || '').slice(0, 2000)}`,
-    { json: false, maxTokens: 500 }
+    { json: false, maxTokens: 1024 }
   );
   return out && out.text ? out.text : null;
 }
@@ -101,11 +153,11 @@ async function answer(question, facts) {
   const out = await generate(
     `Answer the freight broker's question using only these facts from their own data. Be brief and specific; if the facts do not answer it, say so.
 Facts (JSON):
-${JSON.stringify(facts).slice(0, 30000)}
+${JSON.stringify(facts, (key, value) => (value === null || value === '' ? undefined : value)).slice(0, 200000)}
 Question: ${question}`,
-    { json: false, maxTokens: 400 }
+    { json: false, maxTokens: 1024 }
   );
   return out ? out.text : null;
 }
 
-module.exports = { configured, readInquiry, draftReply, answer };
+module.exports = { configured, problem, readInquiry, draftReply, answer };
