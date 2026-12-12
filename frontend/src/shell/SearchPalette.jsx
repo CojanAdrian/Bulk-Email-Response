@@ -6,6 +6,36 @@ import { listCustomers } from '../api/customers';
 import { formatMoney } from '../lib/formatMoney';
 import { useDirectoryCheck } from '../lib/carrierCheck';
 import { CarrierBadge } from '../screens/inquiries/CarrierCheck';
+import { askAnything } from '../api/assist';
+import { useAiAvailable } from '../screens/inquiries/AiRead';
+
+// Things to do, found by typing part of their name. `screen` commands run
+// on the Loads board (it is opened first); the rest the shell runs.
+export const COMMANDS = [
+  { id: 'add-load', title: 'Add a load', keys: 'N', screen: true },
+  { id: 'import', title: 'Import a McLeod CSV', keys: 'I', screen: true },
+  { id: 'dat-export', title: 'DAT export', keys: 'D', screen: true },
+  { id: 'all-rates', title: 'Hide or show the rate on every load', keys: 'H', screen: true },
+  { id: 'focus', title: 'Focus mode on or off', keys: 'F', screen: true },
+  { id: 'select', title: 'Select loads', keys: 'S', screen: true },
+  { id: 'go:/loads', title: 'Go to Loads' },
+  { id: 'go:/inquiries', title: 'Go to Inquiries' },
+  { id: 'go:/carriers', title: 'Go to Carriers' },
+  { id: 'go:/customers', title: 'Go to Customers' },
+  { id: 'go:/stats', title: 'Go to Stats' },
+  { id: 'report', title: 'Download this week’s report' },
+  { id: 'reminders', title: 'Show my reminders' },
+  { id: 'theme', title: 'Next colour theme' },
+  { id: 'go:/settings/targets', title: 'Settings' },
+];
+
+function commandHits(query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return COMMANDS.filter((c) => c.title.toLowerCase().includes(q) || c.title.toLowerCase().split(' ').some((w) => w.startsWith(q)))
+    .slice(0, 4)
+    .map((c) => ({ kind: 'Do', key: `cmd-${c.id}`, command: c.id, title: c.title, meta: c.keys ? `Key ${c.keys}` : '', side: '' }));
+}
 
 const LIMIT = 6;
 
@@ -62,12 +92,14 @@ function HighwayBadge({ mc }) {
 
 // Ctrl K: one field over every load, carrier and customer. Arrows move,
 // Enter opens.
-function SearchPalette({ onClose, onGo }) {
+function SearchPalette({ onClose, onGo, onCommand = () => {} }) {
   const [query, setQuery] = useState('');
   const [data, setData] = useState({ loads: [], carriers: [], customers: [] });
   const [ready, setReady] = useState(false);
   const [selected, setSelected] = useState(0);
   const input = useRef(null);
+  const aiAvailable = useAiAvailable();
+  const [answer, setAnswer] = useState(null); // { question, text } | { question, error } | { question, busy }
 
   useEffect(() => {
     let ignore = false;
@@ -83,7 +115,25 @@ function SearchPalette({ onClose, onGo }) {
     };
   }, []);
 
-  const results = useMemo(() => search(data, query), [data, query]);
+  const results = useMemo(() => {
+    const found = [...commandHits(query), ...search(data, query)];
+    const q = query.trim();
+    if (aiAvailable && q.length > 3) found.push({ kind: 'Ask', key: 'ask', ask: q, title: `Ask AI: “${q}”`, meta: 'From your loads and carriers', side: '' });
+    return found;
+  }, [data, query, aiAvailable]);
+
+  function ask(question) {
+    setAnswer({ question, busy: true });
+    askAnything(question)
+      .then((result) => setAnswer({ question, text: result.answer }))
+      .catch((err) => setAnswer({ question, error: err.message || 'AI did not answer.' }));
+  }
+
+  function choose(result) {
+    if (result.ask) ask(result.ask);
+    else if (result.command) onCommand(result.command);
+    else onGo(result.to);
+  }
   useEffect(() => setSelected(0), [query]);
 
   function onKeyDown(event) {
@@ -98,7 +148,7 @@ function SearchPalette({ onClose, onGo }) {
       setSelected((s) => Math.max(0, s - 1));
     } else if (event.key === 'Enter' && results[selected]) {
       event.preventDefault();
-      onGo(results[selected].to);
+      choose(results[selected]);
     }
   }
 
@@ -124,10 +174,18 @@ function SearchPalette({ onClose, onGo }) {
           aria-label="Search loads, carriers and customers"
           aria-controls="search-results"
           aria-activedescendant={results[selected] ? `search-${results[selected].key}` : undefined}
-          placeholder="Find a load, carrier or customer"
+          placeholder={aiAvailable ? 'Find, do, or ask anything' : 'Find a load, carrier or customer, or do something'}
           spellCheck="false"
           className="block w-full !border-0 !bg-transparent px-[26px] py-[22px] text-[26px] font-medium tracking-[-0.03em] !shadow-none outline-none"
         />
+        {answer && (
+          <div role="status" className="border-t border-white/[0.07] px-[26px] py-4 text-[13.5px] leading-relaxed">
+            <p className="caps">{answer.question}</p>
+            {answer.busy && <p className="mt-1.5 text-text-muted">Thinking…</p>}
+            {answer.text && <p className="mt-1.5 select-text whitespace-pre-wrap text-text">{answer.text}</p>}
+            {answer.error && <p className="mt-1.5 text-error">{answer.error}</p>}
+          </div>
+        )}
         <ul id="search-results" role="listbox" aria-label="Results" className="max-h-[50vh] overflow-y-auto border-t border-white/[0.07] p-2 [scrollbar-width:none]">
           {!ready && <li className="px-4 py-3 text-[13px] text-text-muted">Loading...</li>}
           {ready && results.length === 0 && <li className="px-4 py-3 text-[13px] text-text-muted">Nothing matches.</li>}
@@ -138,7 +196,7 @@ function SearchPalette({ onClose, onGo }) {
               role="option"
               aria-selected={index === selected}
               onPointerEnter={() => setSelected(index)}
-              onClick={() => onGo(result.to)}
+              onClick={() => choose(result)}
               className={`flex cursor-pointer items-center gap-3.5 rounded-[16px] px-4 py-[11px] text-[15px] font-medium tracking-[-0.015em] ${index === selected ? 'bg-accent text-black' : ''}`}
             >
               <span className={`w-[64px] shrink-0 text-[11px] font-semibold uppercase tracking-[0.1em] ${index === selected ? 'text-black/50' : 'text-text-muted'}`}>{result.kind}</span>

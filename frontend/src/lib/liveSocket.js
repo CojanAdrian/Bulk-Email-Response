@@ -10,6 +10,7 @@ let reconnectTimer = null;
 let stableTimer = null;
 let status = 'closed';
 let manuallyDisconnected = true;
+let openedBefore = false;
 
 const eventHandlers = new Map(); // eventName -> Set<handler>
 const statusHandlers = new Set();
@@ -41,6 +42,9 @@ export function connect() {
 
   ws.onopen = () => {
     setStatus('open');
+    // Back after a drop: tell every screen to fetch what it may have missed.
+    if (openedBefore) eventHandlers.get('resync')?.forEach((handler) => handler({}));
+    openedBefore = true;
     stableTimer = setTimeout(() => {
       reconnectAttempt = 0;
     }, STABLE_CONNECTION_MS);
@@ -68,8 +72,19 @@ export function connect() {
   };
 }
 
+// Coming back online reconnects at once instead of waiting out the backoff.
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    if (manuallyDisconnected) return;
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+    reconnectAttempt = 0;
+    connect();
+  });
+}
+
 export function disconnect() {
   manuallyDisconnected = true;
+  openedBefore = false;
   clearTimeout(reconnectTimer);
   clearTimeout(stableTimer);
   reconnectAttempt = 0;

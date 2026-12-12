@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { updateLoad, deleteLoad, bulkDeleteLoads, bulkUpdateLoadStatus, bulkSetIncludeRate } from '../../api/loads';
+import { updateLoad, deleteLoad, bulkDeleteLoads, bulkUpdateLoadStatus, bulkSetIncludeRate, restoreLoads, setAllRates } from '../../api/loads';
+import { listViews, saveView, deleteView } from '../../api/assist';
+import Menu from '../../ui/Menu';
+import { onCommand } from '../../lib/commands';
+import { setDimmed } from '../../map/mapStore';
 import { isoToDatetimeLocal, datetimeLocalToMysql } from '../../lib/dateInput';
 import { useSelectionMode } from '../../lib/useSelectionMode';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { useHotkeys } from '../../lib/useHotkeys';
 import { useMediaQuery } from '../../lib/useMediaQuery';
-import { setLanes, setFocus, setInsets } from '../../map/mapStore';
+import { setLanes, setFocus, setInsets, onLaneClick, useMapStore } from '../../map/mapStore';
 import { roadMiles } from '../../map/geo';
 import { useShell } from '../../shell/ShellContext';
 import RateModal from '../../components/RateModal';
@@ -29,10 +33,19 @@ import { useSettings } from '../../shell/SettingsContext';
 import { useBoard } from './useBoard';
 import { SORTS, STATUSES, STATUS_LABELS, countByStatus, hasNoRate, hasStarRegular, lanesFor, visibleLoads } from './boardLogic';
 
-const STATUS_OPTIONS = STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }));
-const HEADLINES = { active: 'loads to cover', booked: 'loads booked', covered: 'loads covered' };
-const BOARD_BUTTON = 'mat flex h-12 items-center justify-center gap-2 rounded-[20px] text-[13.5px] font-semibold text-text transition-[scale,background-color] duration-300 ease-spring hover:scale-[1.03] hover:bg-white/[0.06] active:scale-95';
-const BOARD_BUTTON_WHITE = 'flex h-12 items-center justify-center gap-2 rounded-[20px] bg-accent text-[13.5px] font-semibold text-accent-ink transition-[scale,background-color] duration-300 ease-spring hover:scale-[1.03] active:scale-95';
+const STATUS_OPTIONS = STATUSES.map((value) => ({
+  value,
+  label: STATUS_LABELS[value],
+}));
+const HEADLINES = {
+  active: 'loads to cover',
+  booked: 'loads booked',
+  covered: 'loads covered',
+};
+const BOARD_BUTTON =
+  'mat flex h-12 items-center justify-center gap-2 rounded-[20px] text-[13.5px] font-semibold text-text transition-[scale,background-color] duration-300 ease-spring hover:scale-[1.03] hover:bg-white/[0.06] active:scale-95';
+const BOARD_BUTTON_WHITE =
+  'flex h-12 items-center justify-center gap-2 rounded-[20px] bg-accent text-[13.5px] font-semibold text-accent-ink transition-[scale,background-color] duration-300 ease-spring hover:scale-[1.03] active:scale-95';
 const TOOL = 'rounded-full px-3 py-1.5 text-xs font-medium text-text-muted transition-colors hover:bg-white/10 hover:text-text';
 const CHIP = 'rounded-full px-2.5 py-1 text-xs font-medium transition-colors';
 // Panel widths plus their margins: the map fits itself between these.
@@ -40,6 +53,8 @@ const MAP_INSET_LEFT = 606;
 // An open load is wider than the board.
 const MAP_INSET_LEFT_OPEN = 700;
 const MAP_INSET_RIGHT = 366;
+// Which key each Ctrl K board command presses.
+const COMMAND_KEYS = { 'add-load': 'n', import: 'i', 'dat-export': 'd', 'all-rates': 'h', focus: 'f', select: 's' };
 
 function openIdFrom(pathname) {
   const match = pathname.match(/^\/loads\/(\d+)/);
@@ -115,8 +130,11 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
       setFocus(null);
       setInsets({ left: 0, right: 0 });
     },
-    []
+    [],
   );
+  // Clicking a lane on the map opens its load; hovering one lights its row.
+  useEffect(() => onLaneClick((id) => navigate(`/loads/${id}`)), [navigate]);
+  const mapHoverId = useMapStore((s) => s.hoverId);
 
   function open(load) {
     navigate(`/loads/${load.id}`);
@@ -136,7 +154,7 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
       updateLoad(load.id, { status }).then(() => {
         if (status === 'booked' && load.status !== 'booked') setBooking(load);
       }),
-      'Failed to update status.'
+      'Failed to update status.',
     ).finally(() => setBusyId(null));
   }
 
@@ -157,30 +175,180 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
   }
 
   function pickupValuesFor(load) {
-    return pickupOverrides[load.id] ?? { early_pu: isoToDatetimeLocal(load.early_pu), late_pu: isoToDatetimeLocal(load.late_pu) };
+    return (
+      pickupOverrides[load.id] ?? {
+        early_pu: isoToDatetimeLocal(load.early_pu),
+        late_pu: isoToDatetimeLocal(load.late_pu),
+      }
+    );
   }
 
   function changePickup(load, field, value) {
-    setPickupOverrides((prev) => ({ ...prev, [load.id]: { ...pickupValuesFor(load), [field]: value } }));
+    setPickupOverrides((prev) => ({
+      ...prev,
+      [load.id]: { ...pickupValuesFor(load), [field]: value },
+    }));
     setActionError(null);
     updateLoad(load.id, { [field]: datetimeLocalToMysql(value) }).catch((err) => setActionError(err.message || 'Failed to update pickup window.'));
   }
 
+  // Deleting is one click: the island offers Undo (or Ctrl+Z) for a few seconds.
+  function offerUndo(title, undoFn) {
+    shell.notify({
+      tone: 'success',
+      title,
+      action: {
+        label: 'Undo',
+        onClick: () =>
+          Promise.resolve()
+            .then(undoFn)
+            .then(() => {
+              reload();
+              shell.notify({ tone: 'success', title: 'Undone' });
+            })
+            .catch((err) =>
+              shell.notify({
+                tone: 'error',
+                title: err.message || 'Could not undo',
+              }),
+            ),
+      },
+    });
+  }
+
   function remove(load) {
     setBusyId(load.id);
-    run(deleteLoad(load.id).then(close), 'Failed to delete load.').finally(() => setBusyId(null));
+    run(
+      deleteLoad(load.id).then((result) => {
+        close();
+        if (result?.undo) offerUndo(`Deleted ${load.load_number}`, () => restoreLoads(result.undo));
+      }),
+      'Failed to delete load.',
+    ).finally(() => setBusyId(null));
   }
 
   function bulk(promise, fallbackMessage) {
     setBulkBusy(true);
-    run(
-      promise.then(() => {
+    return run(
+      promise.then((result) => {
         selection.exit();
         setConfirmingBulkDelete(false);
+        return result;
       }),
-      fallbackMessage
+      fallbackMessage,
     ).finally(() => setBulkBusy(false));
   }
+
+  function deleteSelected() {
+    const ids = selectedIds;
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    setActionError(null);
+    bulkDeleteLoads(ids)
+      .then((result) => {
+        selection.exit();
+        reload();
+        const n = result?.deleted ?? ids.length;
+        if (result?.undo) offerUndo(`Deleted ${n} load${n === 1 ? '' : 's'}`, () => restoreLoads(result.undo));
+      })
+      .catch((err) => setActionError(err.message || 'Failed to delete selected loads.'))
+      .finally(() => setBulkBusy(false));
+  }
+
+  function statusSelected(status) {
+    const ids = selectedIds;
+    setBulkBusy(true);
+    setActionError(null);
+    bulkUpdateLoadStatus(ids, status)
+      .then((result) => {
+        selection.exit();
+        reload();
+        const before = Array.isArray(result?.before) ? result.before : [];
+        const n = result?.updated ?? ids.length;
+        if (before.length) {
+          offerUndo(`${n} marked ${STATUS_LABELS[status].toLowerCase()}`, () => {
+            const groups = {};
+            for (const row of before) (groups[row.status] ||= []).push(row.id);
+            return Promise.all(Object.entries(groups).map(([old, list]) => bulkUpdateLoadStatus(list, old)));
+          });
+        }
+      })
+      .catch((err) => setActionError(err.message || 'Failed to update selected loads.'))
+      .finally(() => setBulkBusy(false));
+  }
+
+  // One click hides the rate in replies on every active load (or shows it again).
+  const activeLoads = useMemo(() => loads.filter((load) => load.status === 'active'), [loads]);
+  const allRatesHidden = activeLoads.length > 0 && activeLoads.every((load) => !Number(load.include_rate));
+  function toggleAllRates() {
+    const include = allRatesHidden;
+    run(setAllRates(include), 'Failed to change rates.').then(() =>
+      shell.notify({
+        tone: 'success',
+        title: include ? 'Rates shown in every reply' : 'Rates hidden in every reply',
+        detail: `${activeLoads.length} loads`,
+      }),
+    );
+  }
+
+  // Saved views: tab, search, filter and sort, under one name; keys 1-9.
+  const [views, setViews] = useState([]);
+  useEffect(() => {
+    let ignore = false;
+    Promise.resolve()
+      .then(() => listViews())
+      .then((data) => {
+        if (!ignore && Array.isArray(data)) setViews(data);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, []);
+  function applyView(view) {
+    const v = view.view || {};
+    if (STATUSES.includes(v.status)) setTab(v.status);
+    setQuery(v.search || '');
+    setQuick(v.needsRate ? 'needs_rate' : 'all');
+    if (v.sort) setSort(v.sort);
+    selection.exit();
+  }
+  function saveCurrentView() {
+    const name = window.prompt('Name this view', query.trim() || STATUS_LABELS[tab]);
+    if (!name || !name.trim()) return;
+    saveView(name.trim(), {
+      status: tab,
+      search: query.trim(),
+      needsRate: quick === 'needs_rate',
+      sort,
+    })
+      .then((saved) => {
+        setViews((list) => [...list.filter((v) => v.id !== saved.id), saved]);
+        shell.notify({
+          tone: 'success',
+          title: `Saved view "${saved.name}"`,
+          detail: `Key ${Math.min(9, views.length + 1)}`,
+        });
+      })
+      .catch((err) =>
+        shell.notify({
+          tone: 'error',
+          title: err.message || 'Could not save the view',
+        }),
+      );
+  }
+  function removeView(view) {
+    deleteView(view.id)
+      .then(() => setViews((list) => list.filter((v) => v.id !== view.id)))
+      .catch(() => {});
+  }
+
+  // Focus mode: the map dims and the waiting list steps away; the goal stays.
+  const focusMode = Boolean(settings.appearance?.focus);
+  useEffect(() => {
+    setDimmed(focusMode);
+    return () => setDimmed(false);
+  }, [focusMode]);
 
   function move(step) {
     if (rows.length === 0) return;
@@ -191,14 +359,37 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
   }
 
   const current = rows.find((load) => load.id === currentId) || null;
-  useHotkeys({
+  const viewKeys = Object.fromEntries(views.slice(0, 9).map((view, index) => [String(index + 1), () => applyView(view)]));
+  const boardKeys = {
+    ...viewKeys,
+    h: toggleAllRates,
+    d: () => datExport.current?.openExportFlow(),
+    i: () => fileInput.current?.click(),
+    f: () => update({ appearance: { focus: !focusMode } }),
+    s: () => (selection.active ? selection.exit() : rows.length > 0 && selection.enter()),
+    Delete: () => {
+      if (selection.active) deleteSelected();
+      else if (current) remove(current);
+    },
     ArrowDown: () => move(1),
     ArrowUp: () => move(-1),
     Enter: () => current && open(current),
-    c: () => current && navigator.clipboard?.writeText?.(String(current.load_number)).then(() => shell.notify({ tone: 'success', title: `Copied ${current.load_number}` })),
+    c: () =>
+      current &&
+      navigator.clipboard?.writeText?.(String(current.load_number)).then(() =>
+        shell.notify({
+          tone: 'success',
+          title: `Copied ${current.load_number}`,
+        }),
+      ),
     b: () => current && setBlast({ load: current, emails: '' }),
     n: () => setAdding(true),
-  });
+  };
+  useHotkeys(boardKeys);
+  // Ctrl K commands for the board run the same actions as its keys.
+  const boardKeysRef = useRef(boardKeys);
+  boardKeysRef.current = boardKeys;
+  useEffect(() => onCommand((id) => boardKeysRef.current[COMMAND_KEYS[id]]?.()), []);
 
   const selectedIds = Array.from(selection.selectedIds);
 
@@ -293,8 +484,13 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
             ))}
           </div>
           <div className="-mx-3 flex items-center pb-2 sm:mx-0 sm:ml-auto">
+            {activeLoads.length > 0 && !selection.active && (
+              <button type="button" onClick={toggleAllRates} title="Rate in replies for every active load (H)" className={TOOL}>
+                {allRatesHidden ? 'Show all rates' : 'Hide all rates'}
+              </button>
+            )}
             {rows.length > 0 && !selection.active && (
-              <button type="button" onClick={selection.enter} className={TOOL}>
+              <button type="button" onClick={selection.enter} title="Select loads (S)" className={TOOL}>
                 Select
               </button>
             )}
@@ -320,53 +516,77 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
             busy={bulkBusy}
             confirmingDelete={confirmingBulkDelete}
             onToggleAll={() => selection.selectAll(rows.map((load) => load.id))}
-            onStatus={(status) => bulk(bulkUpdateLoadStatus(selectedIds, status), 'Failed to update selected loads.')}
+            onStatus={statusSelected}
             onRate={(include) => bulk(bulkSetIncludeRate(selectedIds, include), 'Failed to update rate for selected loads.')}
-            onAskDelete={() => setConfirmingBulkDelete(true)}
+            onAskDelete={deleteSelected}
             onCancelDelete={() => setConfirmingBulkDelete(false)}
-            onDelete={() => bulk(bulkDeleteLoads(selectedIds), 'Failed to delete selected loads.')}
+            onDelete={deleteSelected}
             onDone={selection.exit}
           />
         ) : (
-        <div className="flex flex-wrap items-center gap-2 px-5 pt-3">
-          <label className="relative min-w-[10rem] flex-1">
-            <span className="sr-only">Search loads</span>
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
-            <input
-              type="search"
-              aria-label="Search loads"
-              data-hotkey-search
-              placeholder="Search load #, city, state, customer"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className="w-full rounded-full border py-2 pl-9 pr-3 text-[13px] text-text"
-            />
-          </label>
-          <Select ariaLabel="Sort loads" value={sort} onChange={setSort} options={SORTS} size="sm" className="shrink-0" />
-          <div role="group" aria-label="Quick filter" className="flex w-full gap-1">
-            {[
-              { value: 'all', label: 'All', count: inTab.length },
-              { value: 'starred', label: '★ Starred', count: starCount },
-              { value: 'proven', label: 'Proven', count: provenCount },
-              { value: 'needs_rate', label: 'Needs rate', count: needsRateCount },
-            ]
-              .filter((option) => option.value === 'all' || option.value === quick || option.count > 0)
-              .map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={quick === option.value}
-                onClick={() => setQuick(option.value)}
-                className={`${CHIP} ${quick === option.value ? 'bg-white/[0.12] text-text' : 'text-text-muted hover:text-text'} ${
-                  (option.value === 'proven' || option.value === 'starred') && quick === option.value ? '!text-gold' : ''
-                }`}
+          <div className="flex flex-wrap items-center gap-2 px-5 pt-3">
+            <label className="relative min-w-[10rem] flex-1">
+              <span className="sr-only">Search loads</span>
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+              <input
+                type="search"
+                aria-label="Search loads"
+                data-hotkey-search
+                placeholder="Search load #, city, state, customer"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                className="w-full rounded-full border py-2 pl-9 pr-3 text-[13px] text-text"
+              />
+            </label>
+            <Select ariaLabel="Sort loads" value={sort} onChange={setSort} options={SORTS} size="sm" className="shrink-0" />
+            <div role="group" aria-label="Quick filter" className="flex w-full gap-1">
+              {[
+                { value: 'all', label: 'All', count: inTab.length },
+                { value: 'starred', label: '★ Starred', count: starCount },
+                { value: 'proven', label: 'Proven', count: provenCount },
+                {
+                  value: 'needs_rate',
+                  label: 'Needs rate',
+                  count: needsRateCount,
+                },
+              ]
+                .filter((option) => option.value === 'all' || option.value === quick || option.count > 0)
+                .map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={quick === option.value}
+                    onClick={() => setQuick(option.value)}
+                    className={`${CHIP} ${quick === option.value ? 'bg-white/[0.12] text-text' : 'text-text-muted hover:text-text'} ${
+                      (option.value === 'proven' || option.value === 'starred') && quick === option.value ? '!text-gold' : ''
+                    }`}
+                  >
+                    {option.label} <span className="tabular-nums opacity-60">{option.count}</span>
+                  </button>
+                ))}
+              <Menu
+                label="Saved views"
+                className="ml-auto"
+                buttonClassName={`${CHIP} text-text-muted hover:text-text`}
+                items={[
+                  ...views.slice(0, 9).map((view, index) => ({
+                    label: view.name,
+                    hint: String(index + 1),
+                    onSelect: () => applyView(view),
+                  })),
+                  ...(views.length ? [{ divider: true }] : []),
+                  { label: 'Save this view…', onSelect: saveCurrentView },
+                  ...views.slice(0, 9).map((view) => ({
+                    label: `Remove "${view.name}"`,
+                    tone: 'danger',
+                    onSelect: () => removeView(view),
+                  })),
+                ]}
               >
-                {option.label} <span className="tabular-nums opacity-60">{option.count}</span>
-              </button>
-            ))}
+                Views{views.length ? ` ${views.length}` : ''}
+              </Menu>
+            </div>
           </div>
-        </div>
-
         )}
 
         <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3.5 pt-2 [scrollbar-width:none]" onPointerLeave={() => setCurrentId(null)}>
@@ -389,7 +609,9 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
             <div className="px-6 py-12 text-center">
               <p className="text-base font-semibold text-text">No loads found.</p>
               <p className="mx-auto mt-1 max-w-xs text-sm text-text-muted">
-                {tab === 'active' ? 'Drop a McLeod CSV anywhere on this window, paste it, or press N to add a load by hand.' : `Nothing is marked ${STATUS_LABELS[tab].toLowerCase()} yet.`}
+                {tab === 'active'
+                  ? 'Drop a McLeod CSV anywhere on this window, paste it, or press N to add a load by hand.'
+                  : `Nothing is marked ${STATUS_LABELS[tab].toLowerCase()} yet.`}
               </p>
             </div>
           )}
@@ -399,21 +621,26 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
               {rows.map((load) => (
                 <BoardRow
                   key={load.id}
-                    load={load}
-                    regulars={proven[load.id]}
-                    asking={asking[load.id] || 0}
-                    matchCount={matches[load.id]?.count || 0}
-                    current={currentId === load.id}
-                    selecting={selection.active}
-                    selected={selection.isSelected(load.id)}
-                    onOpen={open}
-                    onHover={setCurrentId}
-                    onToggleSelect={toggleSelect}
-                    onEmail={(target, emails) => setBlast({ load: target, emails })}
-                    onOpenCarrier={(id) => navigate(`/carriers/${id}`, { state: FROM_ELSEWHERE })}
-                    onToggleRate={changeIncludeRate}
-                    onOpenAsking={(load) => askingNewest[load.id] && navigate(`/inquiries/${askingNewest[load.id].id}`, { state: FROM_ELSEWHERE })}
-                  />
+                  load={load}
+                  regulars={proven[load.id]}
+                  asking={asking[load.id] || 0}
+                  matchCount={matches[load.id]?.count || 0}
+                  current={currentId === load.id || mapHoverId === load.id}
+                  selecting={selection.active}
+                  selected={selection.isSelected(load.id)}
+                  onOpen={open}
+                  onHover={setCurrentId}
+                  onToggleSelect={toggleSelect}
+                  onEmail={(target, emails) => setBlast({ load: target, emails })}
+                  onOpenCarrier={(id) => navigate(`/carriers/${id}`, { state: FROM_ELSEWHERE })}
+                  onToggleRate={changeIncludeRate}
+                  onOpenAsking={(load) =>
+                    askingNewest[load.id] &&
+                    navigate(`/inquiries/${askingNewest[load.id].id}`, {
+                      state: FROM_ELSEWHERE,
+                    })
+                  }
+                />
               ))}
             </ul>
           )}
@@ -421,18 +648,19 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
             <DatExportSection ref={datExport} refreshKey={refreshKey} />
           </div>
         </div>
-
       </section>
 
       {/* Import and DAT export, right under the board. */}
-      <div className={`mx-3 mb-28 grid grid-cols-2 gap-3 transition-[filter] duration-700 md:fixed md:bottom-[104px] md:left-9 md:z-10 md:m-0 md:w-[540px] ${openLoad ? 'brightness-[0.45]' : ''}`}>
-        <button type="button" onClick={() => fileInput.current?.click()} title="Or drop / paste a CSV anywhere" className={BOARD_BUTTON}>
+      <div
+        className={`mx-3 mb-28 grid grid-cols-2 gap-3 transition-[filter] duration-700 md:fixed md:bottom-[104px] md:left-9 md:z-10 md:m-0 md:w-[540px] ${openLoad ? 'brightness-[0.45]' : ''}`}
+      >
+        <button type="button" onClick={() => fileInput.current?.click()} title="Or drop / paste a CSV anywhere (I)" className={BOARD_BUTTON}>
           <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10" />
           </svg>
           Import CSV
         </button>
-        <button type="button" onClick={() => datExport.current?.openExportFlow()} title="Bulk-post file for DAT" className={BOARD_BUTTON_WHITE}>
+        <button type="button" onClick={() => datExport.current?.openExportFlow()} title="Bulk-post file for DAT (D)" className={BOARD_BUTTON_WHITE}>
           <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M8 13.5v-8M4.5 9L8 5.5 11.5 9M3 2.5h10" />
           </svg>
@@ -441,10 +669,10 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
       </div>
 
       {widest && (
-          // The padding gives the cards room to grow on hover without being
-          // clipped by the scrolling column.
-          <aside className="fixed bottom-[96px] right-5 top-[84px] z-[9] flex w-[332px] flex-col gap-3 overflow-y-auto overflow-x-hidden px-4 py-3 [scrollbar-width:none]">
-          <NeedsReply inquiries={waiting} onHoverLoad={setHoveredInquiryLoad} />
+        // The padding gives the cards room to grow on hover without being
+        // clipped by the scrolling column.
+        <aside className="fixed bottom-[96px] right-5 top-[84px] z-[9] flex w-[332px] flex-col gap-3 overflow-y-auto overflow-x-hidden px-4 py-3 [scrollbar-width:none]">
+          {!focusMode && <NeedsReply inquiries={waiting} onHoverLoad={setHoveredInquiryLoad} />}
           <div className="mt-auto">
             <TodayCard />
           </div>
@@ -506,7 +734,14 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
               key={datFor.id}
               load={datFor}
               onClose={() => setDatFor(null)}
-              onSent={(count) => count > 0 && shell.notify({ tone: 'success', title: `Emailed ${count} carrier${count === 1 ? '' : 's'}`, detail: datFor.load_number })}
+              onSent={(count) =>
+                count > 0 &&
+                shell.notify({
+                  tone: 'success',
+                  title: `Emailed ${count} carrier${count === 1 ? '' : 's'}`,
+                  detail: datFor.load_number,
+                })
+              }
             />
           )}
         </AnimatePresence>

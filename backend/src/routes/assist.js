@@ -105,13 +105,14 @@ function createAssistRouter(pool, wsHub) {
   // ---- Follow-ups: "call back at 3pm" on a load or carrier ----
   router.get('/follow-ups', asyncHandler(async (req, res) => {
     const [rows] = await pool.query(
-      `SELECT f.id, f.load_id, f.carrier_id, f.note, DATE_FORMAT(f.due_at, '%Y-%m-%dT%H:%i:%s') AS due_at,
+      `SELECT f.id, f.load_id, f.carrier_id, f.note, UNIX_TIMESTAMP(f.due_at) AS due_s,
               l.load_number, c.company_name AS carrier_name
        FROM follow_ups f LEFT JOIN loads l ON l.id = f.load_id LEFT JOIN carriers c ON c.id = f.carrier_id
        WHERE f.user_id = ? AND f.done_at IS NULL ORDER BY f.due_at`,
       [req.session.userId]
     );
-    res.json(rows);
+    // due_at is an exact instant (ISO, UTC) so the browser shows it in its own zone.
+    res.json(rows.map(({ due_s: dueS, ...row }) => ({ ...row, due_at: new Date(Number(dueS) * 1000).toISOString() })));
   }));
 
   router.post('/follow-ups', asyncHandler(async (req, res) => {
@@ -130,7 +131,11 @@ function createAssistRouter(pool, wsHub) {
       const [[carrier]] = await pool.query('SELECT id FROM carriers WHERE id = ? AND user_id = ?', [carrierId, userId]);
       if (!carrier) return res.status(404).json({ error: 'Carrier not found' });
     }
-    const [r] = await pool.query('INSERT INTO follow_ups (user_id, load_id, carrier_id, note, due_at) VALUES (?, ?, ?, ?, ?)', [userId, loadId, carrierId, note, due]);
+    // FROM_UNIXTIME and NOW() share the database's zone, so snoozing and
+    // listing agree whatever zone the server or the browser is in.
+    const [r] = await pool.query('INSERT INTO follow_ups (user_id, load_id, carrier_id, note, due_at) VALUES (?, ?, ?, ?, FROM_UNIXTIME(?))', [
+      userId, loadId, carrierId, note, Math.floor(due.getTime() / 1000),
+    ]);
     if (loadId) pool.query("INSERT INTO load_events (load_id, user_id, kind, detail) VALUES (?, ?, 'follow-up', ?)", [loadId, userId, note]).catch(() => {});
     if (wsHub) wsHub.emitToUser(userId, 'followups:changed', {});
     res.status(201).json({ id: r.insertId });

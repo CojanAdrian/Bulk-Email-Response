@@ -8,6 +8,8 @@ import { formatMoney } from '../../lib/formatMoney';
 import { multiStopTagVariant, detectMultiStop } from '../../lib/lookupMessage';
 import { useCarrierCheck } from '../../lib/carrierCheck';
 import { CarrierCheckCard } from './CarrierCheck';
+import InquiryLoadFacts from './InquiryLoadFacts';
+import AiRead, { aiFields } from './AiRead';
 import { STATUS_LABELS, senderEmail, senderName, withRateLine, inquiryLoad, matchReason, matchConfidence } from './inquiryText';
 
 function received(value) {
@@ -56,6 +58,8 @@ function InquirySheet({ inquiry, draft, onDraftChange, busy, error, onClose, onS
   const stopLabel = detectMultiStop(load);
   const confidence = CONFIDENCE[matchConfidence(inquiry)];
   const check = useCarrierCheck(inquiry);
+  const [aiUpdate, setAiUpdate] = useState(null);
+  const read = aiFields(aiUpdate || inquiry);
 
   function toggleRate(include) {
     setRateOverride(include);
@@ -82,6 +86,7 @@ function InquirySheet({ inquiry, draft, onDraftChange, busy, error, onClose, onS
             <p className="mt-1 select-text whitespace-pre-wrap text-[13.5px] leading-normal text-text/85">{inquiry.body_snippet || 'No message text was captured.'}</p>
           </div>
           {inquiry.body_snippet && inquiry.body_snippet.length >= 500 && <p className="mt-1.5 text-[11px] text-text-muted">Cut at 500 characters; may include quoted text.</p>}
+          <AiRead inquiry={inquiry} read={read} waiting={waiting} onRead={setAiUpdate} onUseLoad={(id) => onReassign(id)} />
         </Step>
 
         <Step n={2} title="About this load">
@@ -109,6 +114,7 @@ function InquirySheet({ inquiry, draft, onDraftChange, busy, error, onClose, onS
             ) : (
               <p className="text-[13px] font-medium text-hot">No load matched.</p>
             )}
+            {hasLoad && <InquiryLoadFacts inquiry={inquiry} offer={read?.offer} />}
             <p className="mt-2 text-[12.5px] text-text-muted">{matchReason(inquiry)}</p>
             {Boolean(inquiry.ref_mismatch) && <p className="mt-1.5 text-[12.5px] font-medium text-hot">They cited a reference number that is not one of your loads. Check it is the right load.</p>}
             {stopTag === 'error' && <p className="mt-1.5 text-[12.5px] font-medium text-hot">More than one stop, but not how many. Add the extra stops on the load so the reply names them.</p>}
@@ -163,7 +169,14 @@ function InquirySheet({ inquiry, draft, onDraftChange, busy, error, onClose, onS
                 placeholder="No load details on file yet. Write a reply."
                 className="mt-2 w-full resize-y rounded-[18px] rounded-tr-[6px] border bg-white/[0.04] px-4 py-3 font-mono text-[12.5px] leading-relaxed text-text"
               />
-              <p className="mt-1.5 text-[11px] text-text-muted">Written from the load's details. Ctrl+Enter sends; your signature is added when it goes out.</p>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-3 text-[11px] text-text-muted">
+                <span>Written from the load's details. Ctrl+Enter sends; your signature is added when it goes out.</span>
+                {read?.draft && draft !== read.draft && (
+                  <button type="button" onClick={() => onDraftChange(read.draft)} className="font-semibold text-text underline-offset-2 hover:underline">
+                    Use AI draft
+                  </button>
+                )}
+              </p>
             </div>
           ) : inquiry.reply_body ? (
             <p className="ml-auto max-w-[96%] select-text whitespace-pre-wrap rounded-[18px] rounded-tr-[6px] bg-black/30 px-4 py-3 font-mono text-[12.5px] leading-relaxed text-text-muted">{inquiry.reply_body}</p>

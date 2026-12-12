@@ -298,13 +298,18 @@ describe('LoadsScreen', () => {
       expect(await screen.findByRole('dialog', { name: /running load L1001/i })).toBeInTheDocument();
     });
 
-    test('Delete asks first, then deletes and closes', async () => {
+    test('Delete is one click, closes, and offers Undo that restores the load', async () => {
+      const undo = { loads: [{ id: 1 }], history: [] };
+      loadsApi.deleteLoad.mockResolvedValue({ ok: true, deleted: 1, undo });
+      loadsApi.restoreLoads.mockResolvedValue({ restored: 1 });
       const dialog = await openDallas();
       fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
-      expect(loadsApi.deleteLoad).not.toHaveBeenCalled();
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
       await waitFor(() => expect(loadsApi.deleteLoad).toHaveBeenCalledWith(1));
       await waitFor(() => expect(screen.getByRole('region', { name: 'Load board', hidden: true })).not.toHaveAttribute('inert'));
+      const notice = shell.notify.mock.calls.map(([n]) => n).find((n) => n.action);
+      expect(notice.title).toMatch(/deleted L1001/i);
+      notice.action.onClick();
+      await waitFor(() => expect(loadsApi.restoreLoads).toHaveBeenCalledWith(undo));
     });
 
     test('a failed action shows its error in the sheet', async () => {
@@ -320,9 +325,16 @@ describe('LoadsScreen', () => {
       expect(screen.getByText(/blast email/i, { selector: 'h2' })).toBeInTheDocument();
     });
 
-    test('Edit opens the full edit form', async () => {
+    test('Edit (under More) opens the full edit form', async () => {
       const dialog = await openDallas();
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Edit' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'More' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /edit load/i }));
+      expect(screen.getByText(/edit load L1001/i)).toBeInTheDocument();
+    });
+
+    test('E opens the edit form from the keyboard', async () => {
+      await openDallas();
+      fireEvent.keyDown(document.body, { key: 'e' });
       expect(screen.getByText(/edit load L1001/i)).toBeInTheDocument();
     });
 
@@ -411,16 +423,23 @@ describe('LoadsScreen', () => {
       expect(screen.getByRole('toolbar', { name: 'Selected loads' })).toHaveTextContent('2 of 2 selected');
     });
 
-    test('selected loads can be deleted together after confirming', async () => {
-      loadsApi.bulkDeleteLoads.mockResolvedValue({ deleted: 1 });
+    test('selected loads are deleted in one click, with Undo offered', async () => {
+      loadsApi.bulkDeleteLoads.mockResolvedValue({ deleted: 1, undo: { loads: [], history: [] } });
       renderScreen();
       await screen.findByText('L1001');
       fireEvent.click(screen.getByRole('button', { name: 'Select' }));
       fireEvent.click(screen.getByRole('checkbox', { name: 'Select L1001' }));
       fireEvent.click(within(screen.getByRole('toolbar', { name: 'Selected loads' })).getByRole('button', { name: 'Delete' }));
-      expect(loadsApi.bulkDeleteLoads).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
       await waitFor(() => expect(loadsApi.bulkDeleteLoads).toHaveBeenCalledWith([1]));
+      await waitFor(() => expect(shell.notify).toHaveBeenCalledWith(expect.objectContaining({ title: 'Deleted 1 load', action: expect.any(Object) })));
+    });
+
+    test('H hides the rate in replies on every active load', async () => {
+      loadsApi.setAllRates.mockResolvedValue({ updated: 2 });
+      renderScreen();
+      await screen.findByText('L1001');
+      fireEvent.keyDown(window, { key: 'h' });
+      await waitFor(() => expect(loadsApi.setAllRates).toHaveBeenCalled());
     });
   });
 

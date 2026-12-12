@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listLoads } from '../../api/loads';
 import { listInquiries } from '../../api/inquiries';
 import { bulkCarrierMatches, getProvenCarriers } from '../../api/carrierMatches';
@@ -19,6 +19,8 @@ export function useBoard(refreshKey) {
   const [inquiryTick, setInquiryTick] = useState(0);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
+  const loadsRef = useRef(loads);
+  loadsRef.current = loads;
 
   useEffect(() => {
     let ignore = false;
@@ -39,7 +41,35 @@ export function useBoard(refreshKey) {
     };
   }, [refreshKey, tick]);
 
-  useEffect(() => subscribe('load:changed', () => setTick((t) => t + 1)), []);
+  // A change to one load is applied in place (no refetch); deletes drop the
+  // rows; anything else (imports, bulk changes) refetches the board.
+  useEffect(
+    () =>
+      subscribe('load:changed', (payload) => {
+        if (payload?.deleted && Array.isArray(payload.ids)) {
+          const gone = new Set(payload.ids.map(Number));
+          setLoads((list) => list.filter((load) => !gone.has(Number(load.id))));
+          return;
+        }
+        const changed = payload?.load;
+        if (changed && changed.id != null && loadsRef.current.some((load) => Number(load.id) === Number(changed.id))) {
+          setLoads((list) => list.map((load) => (Number(load.id) === Number(changed.id) ? { ...load, ...changed } : load)));
+          return;
+        }
+        setTick((t) => t + 1);
+      }),
+    []
+  );
+
+  // After the live connection drops and comes back, anything missed is fetched.
+  useEffect(
+    () =>
+      subscribe('resync', () => {
+        setTick((t) => t + 1);
+        setInquiryTick((t) => t + 1);
+      }),
+    []
+  );
 
   // Only refetch the per-load extras when the set of loads changes, not on
   // every edit to one of them.

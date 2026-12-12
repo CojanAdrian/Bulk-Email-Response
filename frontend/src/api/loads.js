@@ -54,3 +54,18 @@ export function getLoadsStats({ from, to, sort, direction } = {}) {
   const query = params.toString();
   return get(`/api/loads/stats${query ? `?${query}` : ''}`);
 }
+
+// Rate memory, history timeline and who asked about one load.
+export function getLoadInsights(id) {
+  return get(`/api/loads/${id}/insights`);
+}
+
+// Puts deleted loads (and their carrier history) back: the "undo" a delete returned.
+export function restoreLoads(undo) {
+  return post('/api/loads/restore', { undo }, { timeoutMs: 30000 });
+}
+
+// Rate in replies off (or on) for every active load at once.
+export function setAllRates(includeRate) {
+  return post('/api/loads/bulk-include-rate', { ids: 'all', includeRate });
+}

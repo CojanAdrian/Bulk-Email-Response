@@ -3,7 +3,9 @@ import { laneGeometry, project, roadMiles } from './geo';
 
 // What the map should show. Screens write here; UsMap draws it. Neither
 // side knows about the other.
-let state = { lanes: [], focusId: null, ripples: [], dimmed: false, insets: { left: 0, right: 0 } };
+let state = { lanes: [], focusId: null, ripples: [], dimmed: false, insets: { left: 0, right: 0 }, theme: 'nightline', hoverId: null, homeTick: 0 };
+// What clicking a lane on the map does (set by the screen showing lanes).
+let laneClick = null;
 const listeners = new Set();
 
 function set(patch) {
@@ -59,8 +61,36 @@ export function setInsets({ left = 0, right = 0 }) {
   set({ insets: { left, right } });
 }
 
+export function setTheme(theme) {
+  if (state.theme === theme) return;
+  set({ theme: theme || 'nightline' });
+}
+
+// The lane under the pointer on the map, so its row can light up too.
+export function setHover(id) {
+  if (state.hoverId === (id ?? null)) return;
+  set({ hoverId: id ?? null });
+}
+
+// Back to the whole country (double-click the map, or H).
+export function goHome() {
+  set({ homeTick: state.homeTick + 1, focusId: null });
+}
+
+export function onLaneClick(handler) {
+  laneClick = handler;
+  return () => {
+    if (laneClick === handler) laneClick = null;
+  };
+}
+
+export function clickLane(id) {
+  if (laneClick) laneClick(id);
+}
+
 export function resetMapStore() {
-  set({ lanes: [], focusId: null, ripples: [], dimmed: false, insets: { left: 0, right: 0 } });
+  laneClick = null;
+  set({ lanes: [], focusId: null, ripples: [], dimmed: false, insets: { left: 0, right: 0 }, theme: state.theme, hoverId: null, homeTick: 0 });
 }
 
 export const RIPPLE_MS = 2600;

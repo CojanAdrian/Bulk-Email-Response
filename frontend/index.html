@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en" class="dark">
   <head>
+    <script>
+      // The saved colour theme, applied before the first paint (no flash).
+      try { var t = localStorage.getItem('bp.theme'); if (t && t !== 'nightline') document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />

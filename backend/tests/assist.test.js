@@ -86,10 +86,10 @@ describe('assist: AI, follow-ups, saved views, weekly report', () => {
   });
 
   test('follow-ups: add, list, snooze, done', async () => {
-    const add = await agent.post('/api/assist/follow-ups').send({ note: 'Call Redline', due_at: '2026-12-13T15:00:00' });
+    const add = await agent.post('/api/assist/follow-ups').send({ note: 'Call Redline', due_at: '2026-12-13T15:00:00.000Z' });
     expect(add.status).toBe(201);
     let list = await agent.get('/api/assist/follow-ups');
-    expect(list.body).toEqual([expect.objectContaining({ note: 'Call Redline', due_at: '2026-12-13T15:00:00' })]);
+    expect(list.body).toEqual([expect.objectContaining({ note: 'Call Redline', due_at: '2026-12-13T15:00:00.000Z' })]);
     expect((await agent.post(`/api/assist/follow-ups/${add.body.id}/snooze`).send({ minutes: 30 })).status).toBe(200);
     expect((await agent.post(`/api/assist/follow-ups/${add.body.id}/done`)).status).toBe(200);
     list = await agent.get('/api/assist/follow-ups');

@@ -8,10 +8,17 @@ import Select from '../../components/Select';
 import CopyText from '../../ui/CopyText';
 import { useRowLayoutId } from '../../ui/Sheet';
 import Regulars from './Regulars';
+import LoadInsights from './LoadInsights';
+import FollowUpForm from '../../components/FollowUpForm';
+import Menu from '../../ui/Menu';
+import { formatWeight } from '../../lib/loadText';
 import { SHEET_SPRING, RateEye } from './BoardRow';
 import { STATUSES, STATUS_LABELS, hasNoRate, place, schedule } from './boardLogic';
 
-const STATUS_OPTIONS = STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }));
+const STATUS_OPTIONS = STATUSES.map((value) => ({
+  value,
+  label: STATUS_LABELS[value],
+}));
 const PILL = 'rounded-full px-5 py-3 text-[13px] font-semibold transition-[scale,background-color] duration-300 ease-spring active:scale-95 disabled:opacity-50';
 const QUIET = `${PILL} bg-white/10 text-text hover:bg-white/[0.18]`;
 
@@ -45,13 +52,32 @@ function Window({ label, sched, children }) {
 // A load opened from the board: everything known about it and every action
 // on it. It shares the row's layoutId, so it grows out of the row.
 function LoadSheet({
-  load, regulars, asking = 0, matchCount = 0, miles = null, busy = false, error = null, pickupValues,
-  onClose, onStatusChange, onIncludeRateChange, onSaveRate, onPickupChange, onBlast, onFindCarriers, onFindDat, onEdit, onDelete, onEmail, onOpenCarrier,
+  load,
+  regulars,
+  asking = 0,
+  matchCount = 0,
+  miles = null,
+  busy = false,
+  error = null,
+  pickupValues,
+  onClose,
+  onStatusChange,
+  onIncludeRateChange,
+  onSaveRate,
+  onPickupChange,
+  onBlast,
+  onFindCarriers,
+  onFindDat,
+  onEdit,
+  onDelete,
+  onEmail,
+  onOpenCarrier,
 }) {
   const [rateDraft, setRateDraft] = useState(null); // null = not editing
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const layoutId = useRowLayoutId(`load-${load.id}`);
   const [copied, setCopied] = useState(false);
+  const [reminding, setReminding] = useState(false);
+  const [reminded, setReminded] = useState(null);
 
   useEffect(() => {
     function onKeyDown(event) {
@@ -75,12 +101,67 @@ function LoadSheet({
     onSaveRate(load, draft);
   }
 
+  const target = Number(load.target_pay) || 0;
+  const maxPay = Number(load.max_pay) || 0;
+  const charge = Number(load.total_charge) || 0;
+  const margin = charge > 0 && target > 0 ? charge - target : null;
+  // One main action, by where the load is.
+  const main =
+    load.status === 'booked'
+      ? { label: 'Mark covered', run: () => onStatusChange(load, 'covered') }
+      : load.status === 'covered'
+        ? { label: 'Back to active', run: () => onStatusChange(load, 'active') }
+        : {
+            label: 'Blast',
+            run: () => onBlast(load),
+            title: 'Email this load to carriers',
+          };
+  const moreItems = [
+    load.status !== 'active' && {
+      label: 'Blast to carriers',
+      onSelect: () => onBlast(load),
+    },
+    onFindDat && { label: 'Trucks on DAT', onSelect: () => onFindDat(load) },
+    { label: 'Edit load', onSelect: () => onEdit(load), hint: 'E' },
+    { label: 'Remind me…', onSelect: () => setReminding(true), hint: 'R' },
+    {
+      label: Number(load.include_rate) ? 'Hide rate in replies' : 'Show rate in replies',
+      onSelect: () => onIncludeRateChange(load, !Number(load.include_rate)),
+    },
+  ].filter(Boolean);
+
+  useEffect(() => {
+    function onKey(event) {
+      const t = event.target;
+      if (event.ctrlKey || event.metaKey || event.altKey || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t?.tagName) || t?.isContentEditable) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]:not([data-load-sheet])')) return;
+      if (event.key === 'e') {
+        event.preventDefault();
+        onEdit(load);
+      } else if (event.key === 'r') {
+        event.preventDefault();
+        setReminding(true);
+      } else if (event.key === 'Delete') {
+        event.preventDefault();
+        onDelete(load);
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [load, onEdit, onDelete]);
+
   function copyDetails() {
     if (!navigator.clipboard?.writeText) return;
-    navigator.clipboard.writeText(buildLookupMessage(load, Boolean(Number(load.include_rate)), { askRate: false })).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    });
+    navigator.clipboard
+      .writeText(
+        buildLookupMessage(load, Boolean(Number(load.include_rate)), {
+          askRate: false,
+        }),
+      )
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      });
   }
 
   return (
@@ -185,11 +266,21 @@ function LoadSheet({
             </dd>
           </div>
           <Fact label="Equipment">{load.equipment || '—'}</Fact>
-          <Fact label="Weight">{load.weight || '—'}</Fact>
+          <Fact label="Weight">{formatWeight(load.weight) || '—'}</Fact>
           <Fact label="Commodity">{load.commodity || '—'}</Fact>
           {load.temperature && <Fact label="Temperature">{load.temperature}</Fact>}
           {Number(load.stops) > 0 && <Fact label="Stops">{load.stops}</Fact>}
+          {maxPay > 0 && <Fact label="Max pay">{formatMoney(maxPay)}</Fact>}
+          {charge > 0 && <Fact label="Customer pays">{formatMoney(charge)}</Fact>}
+          {margin !== null && (
+            <div className="min-w-0">
+              <dt className="caps">Margin at target</dt>
+              <dd className={`mt-1.5 truncate text-[20px] font-semibold tabular-nums tracking-[-0.035em] ${margin < 0 ? 'text-error' : 'text-success'}`}>{formatMoney(margin)}</dd>
+            </div>
+          )}
+          {load.salesperson && <Fact label="Sales">{load.salesperson}</Fact>}
         </dl>
+        {load.hold_reason && <p className="mt-3 rounded-xl bg-hot/10 px-3 py-2 text-[12.5px] text-hot">On hold: {load.hold_reason}</p>}
 
         {extraStops.length > 0 && (
           <div className="mt-4">
@@ -227,7 +318,10 @@ function LoadSheet({
             <p className="text-[13px] text-text-muted">
               {asking > 0 ? (
                 <>
-                  <b className="font-semibold text-hot">{asking} carrier{asking === 1 ? '' : 's'} asking</b> about this load right now.
+                  <b className="font-semibold text-hot">
+                    {asking} carrier{asking === 1 ? '' : 's'} asking
+                  </b>{' '}
+                  about this load right now.
                 </>
               ) : matchCount > 0 ? (
                 `${matchCount} carrier${matchCount === 1 ? '' : 's'} in your list run near this lane.`
@@ -264,6 +358,26 @@ function LoadSheet({
           </label>
         </div>
 
+        <LoadInsights loadId={load.id} version={`${load.status}-${load.target_pay}-${reminded ?? ''}`} />
+
+        {reminding && (
+          <FollowUpForm
+            loadId={load.id}
+            defaultNote={`Load ${load.load_number}: `}
+            onCancel={() => setReminding(false)}
+            onDone={(due) => {
+              setReminding(false);
+              setReminded(
+                due.toLocaleTimeString('en-US', {
+                  hour: 'numeric',
+                  minute: '2-digit',
+                }),
+              );
+            }}
+          />
+        )}
+        {reminded && !reminding && <p className="mt-3 text-[12.5px] text-success">Reminder set for {reminded}.</p>}
+
         {error && (
           <p role="alert" className="mt-3 rounded-xl bg-error-bg px-3 py-2 text-sm text-error">
             {error}
@@ -271,40 +385,28 @@ function LoadSheet({
         )}
 
         <div className="mt-6 flex flex-wrap gap-2">
-          {confirmingDelete ? (
-            <>
-              <span className="self-center text-[13px] text-error">Delete load {load.load_number}?</span>
-              <button type="button" onClick={() => onDelete(load)} disabled={busy} className={`${PILL} bg-error text-black`}>
-                {busy ? 'Deleting...' : 'Confirm'}
-              </button>
-              <button type="button" onClick={() => setConfirmingDelete(false)} disabled={busy} className={QUIET}>
-                Cancel
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" onClick={() => onBlast(load)} title="Email this load to carriers" className={`${PILL} bg-accent text-accent-ink`}>
-                Blast
-              </button>
-              {onFindDat && (
-                <button type="button" onClick={() => onFindDat(load)} title="Search DAT for trucks and email the ones that pass Highway" className={QUIET}>
-                  Trucks on DAT
-                </button>
-              )}
-              <button type="button" onClick={() => onFindCarriers(load)} className={QUIET}>
-                Find carriers
-              </button>
-              <button type="button" onClick={copyDetails} title="Copy the load details for a carrier" className={QUIET}>
-                {copied ? 'Copied!' : 'Copy'}
-              </button>
-              <button type="button" onClick={() => onEdit(load)} className={QUIET}>
-                Edit
-              </button>
-              <button type="button" onClick={() => setConfirmingDelete(true)} aria-label="Delete" title={`Delete load ${load.load_number}`} className={`${PILL} ml-auto bg-transparent text-error hover:bg-error-bg`}>
-                Delete
-              </button>
-            </>
-          )}
+          <button type="button" onClick={main.run} disabled={busy} title={main.title} className={`${PILL} bg-accent text-accent-ink`}>
+            {main.label}
+          </button>
+          <button type="button" onClick={() => onFindCarriers(load)} className={QUIET}>
+            Find carriers
+          </button>
+          <button type="button" onClick={copyDetails} title="Copy the load details for a carrier" className={QUIET}>
+            {copied ? 'Copied!' : 'Copy'}
+          </button>
+          <Menu label="More actions" items={moreItems} buttonClassName={QUIET}>
+            More
+          </Menu>
+          <button
+            type="button"
+            onClick={() => onDelete(load)}
+            disabled={busy}
+            aria-label="Delete"
+            title={`Delete load ${load.load_number} (Del). You can undo.`}
+            className={`${PILL} ml-auto bg-transparent text-error hover:bg-error-bg`}
+          >
+            Delete
+          </button>
         </div>
       </motion.div>
     </motion.div>

@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { subscribe } from '../lib/liveSocket';
-import { useGmailConnected } from '../lib/useGmailConnected';
+import { useGmailConnected, useGmailFailing } from '../lib/useGmailConnected';
 import { usePendingReviewCount } from '../lib/usePendingReviewCount';
 import { importLoads } from '../lib/importLoads';
 import { listInquiries } from '../api/inquiries';
 import UsMap from '../map/UsMap';
-import { setDimmed } from '../map/mapStore';
+import { setDimmed, setTheme } from '../map/mapStore';
 import { FROM_ELSEWHERE } from '../ui/Sheet';
 import Brand from './Brand';
 import Island from './Island';
@@ -16,10 +16,15 @@ import CommandBar from './CommandBar';
 import ImportDropzone from './ImportDropzone';
 import SearchPalette from './SearchPalette';
 import SettingsSheet, { SECTIONS } from './SettingsSheet';
+import { useReminders, RemindersSheet } from './Reminders';
+import { sendCommand } from '../lib/commands';
+import { downloadWeeklyReport } from '../lib/weeklyReport';
+import { THEMES } from '../map/palettes';
 import ShellContext from './ShellContext';
 import { SettingsProvider, useSettings } from './SettingsContext';
 
 const ALERT_FOR_MS = 8000;
+const UNDO_FOR_MS = 9000;
 const NOTICE_FOR_MS = 4500;
 const WAIT_CHECK_MS = 60000;
 
@@ -33,8 +38,24 @@ function useNotice() {
   const show = useCallback((next) => {
     clearTimeout(timer.current);
     setNotice(next);
-    timer.current = setTimeout(() => setNotice(null), NOTICE_FOR_MS);
+    // A notice with Undo stays long enough to use it.
+    timer.current = setTimeout(() => setNotice(null), next && next.action ? UNDO_FOR_MS : NOTICE_FOR_MS);
   }, []);
+
+  // Ctrl+Z runs the Undo of the notice on screen.
+  useEffect(() => {
+    if (!notice || !notice.action) return undefined;
+    function onKey(event) {
+      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target?.tagName) || event.target?.isContentEditable;
+      if (typing || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z' || event.shiftKey) return;
+      event.preventDefault();
+      const run = notice.action.onClick;
+      setNotice(null);
+      run();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [notice]);
 
   return [notice, show];
 }
@@ -137,12 +158,39 @@ function useWaitingTooLong({ enabled, minutes, notify }) {
 function Shell({ username, onLogout, mapDimmed, onLoadsImported, children }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { settings } = useSettings();
+  const { settings, update } = useSettings();
   const gmailConnected = useGmailConnected();
+  const gmailFailing = useGmailFailing();
   const pendingCount = usePendingReviewCount();
   const [incoming, dismissIncoming] = useIncomingInquiry(settings.notifications, (inquiry) => navigate(inquiry?.id ? `/inquiries/${inquiry.id}` : '/inquiries', { state: FROM_ELSEWHERE }));
   const [notice, showNotice] = useNotice();
   const [searching, setSearching] = useState(false);
+  const [showReminders, setShowReminders] = useState(false);
+  const reminders = useReminders(showNotice);
+
+  // What Ctrl K asked for.
+  function runCommand(id) {
+    setSearching(false);
+    if (id.startsWith('go:')) {
+      navigate(id.slice(3), { state: FROM_ELSEWHERE });
+    } else if (id === 'report') {
+      downloadWeeklyReport()
+        .then((week) => showNotice({ tone: 'success', title: 'Weekly report downloaded', detail: `${week.booked} booked` }))
+        .catch((err) => showNotice({ tone: 'error', title: err.message || 'Could not build the report' }));
+    } else if (id === 'reminders') {
+      setShowReminders(true);
+    } else if (id === 'theme') {
+      const index = THEMES.findIndex((t) => t.value === (settings.appearance.theme || 'nightline'));
+      const next = THEMES[(index + 1) % THEMES.length];
+      update({ appearance: { theme: next.value } });
+      showNotice({ tone: 'success', title: `${next.label} colours` });
+    } else {
+      // A board action: open the board first if needed, then ask it.
+      const onBoard = /^\/loads\/?$/.test(location.pathname);
+      if (!onBoard) navigate('/loads');
+      setTimeout(() => sendCommand(id), onBoard ? 0 : 350);
+    }
+  }
   const reduced = settings.appearance.motion === 'reduced';
 
   const handleImported = useCallback(
@@ -183,6 +231,20 @@ function Shell({ username, onLogout, mapDimmed, onLoadsImported, children }) {
     document.documentElement.classList.toggle('reduce-motion', reduced);
   }, [reduced]);
 
+  // The colour theme recolours the page through CSS variables and the map
+  // through its palette.
+  const theme = settings.appearance.theme || 'nightline';
+  useEffect(() => {
+    if (theme === 'nightline') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
+    setTheme(theme);
+    try {
+      localStorage.setItem('bp.theme', theme);
+    } catch {
+      // private mode: the theme still applies, it just is not remembered early
+    }
+  }, [theme]);
+
   useEffect(() => {
     function onKeyDown(event) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -209,7 +271,7 @@ function Shell({ username, onLogout, mapDimmed, onLoadsImported, children }) {
             <Brand />
           </div>
           <div className="pointer-events-auto self-start pt-4">
-            <Island inquiry={incoming} onDismiss={dismissIncoming} notice={notice} pendingCount={pendingCount} gmailConnected={gmailConnected} />
+            <Island inquiry={incoming} onDismiss={dismissIncoming} onDismissNotice={() => showNotice(null)} notice={notice} pendingCount={pendingCount} gmailConnected={gmailConnected} gmailFailing={gmailFailing} />
           </div>
           <div className="pointer-events-auto justify-self-end">
             <AccountPill
@@ -228,9 +290,21 @@ function Shell({ username, onLogout, mapDimmed, onLoadsImported, children }) {
           {searching && (
             <SearchPalette
               onClose={() => setSearching(false)}
+              onCommand={runCommand}
               onGo={(to) => {
                 setSearching(false);
                 navigate(to, { state: FROM_ELSEWHERE });
+              }}
+            />
+          )}
+          {showReminders && (
+            <RemindersSheet
+              items={reminders.items}
+              onClose={() => setShowReminders(false)}
+              onChanged={reminders.refresh}
+              onOpenLoad={(id) => {
+                setShowReminders(false);
+                navigate(`/loads/${id}`, { state: FROM_ELSEWHERE });
               }}
             />
           )}

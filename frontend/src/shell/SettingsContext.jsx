@@ -8,7 +8,8 @@ export const DEFAULT_SETTINGS = {
   profile: { displayName: '' },
   board: { openingTab: 'loads', sort: 'newest' },
   notifications: { newInquiry: true, waitingTooLong: true, sound: false },
-  appearance: { map: true, motion: 'full' },
+  appearance: { map: true, motion: 'full', theme: 'nightline', focus: false },
+  ai: { enabled: true },
 };
 
 const SettingsContext = createContext({ settings: DEFAULT_SETTINGS, loaded: true, update: () => Promise.resolve(), error: null });

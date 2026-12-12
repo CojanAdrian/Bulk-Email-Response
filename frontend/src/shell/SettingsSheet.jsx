@@ -8,6 +8,8 @@ import { CloseButton } from '../ui/Sheet';
 import InboxCard from '../screens/inquiries/InboxCard';
 import { InstallApp } from './InstallApp';
 import { useSettings } from './SettingsContext';
+import { THEMES } from '../map/palettes';
+import { forgetAiStatus } from '../screens/inquiries/AiRead';
 
 export const SECTIONS = [
   { key: 'targets', label: 'Targets', blurb: 'What a good day looks like for you. These drive the Today panel and Stats.' },
@@ -274,7 +276,36 @@ function Appearance() {
       <Option index={0} title="Map behind the screens" hint="Turn off on slower machines.">
         <Toggle label="Show the map" checked={a.map} onChange={(on) => update({ appearance: { map: on } })} />
       </Option>
-      <Option index={1} title="Motion">
+      <Option index={1} title="Colours" hint="The page and the map change together.">
+        <div role="radiogroup" aria-label="Colour theme" className="flex flex-wrap gap-2">
+          {THEMES.map((theme) => {
+            const on = (a.theme || 'nightline') === theme.value;
+            return (
+              <button
+                key={theme.value}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => update({ appearance: { theme: theme.value } })}
+                className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-xs font-semibold transition-colors ${on ? 'bg-white/[0.16] text-text' : 'text-text-muted hover:bg-white/[0.07] hover:text-text'}`}
+              >
+                <span aria-hidden="true" className="h-5 w-5 rounded-full shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]" style={{ background: `linear-gradient(135deg, ${theme.swatch[0]} 45%, ${theme.swatch[1]} 55%)` }} />
+                {theme.label}
+              </button>
+            );
+          })}
+        </div>
+      </Option>
+      <Option index={2} title="Focus mode" hint="Dims the map and hides the waiting list beside the board. Your daily goal stays. Key: F.">
+        <Toggle label="Focus mode" checked={Boolean(a.focus)} onChange={(on) => update({ appearance: { focus: on } })} />
+      </Option>
+      <Option index={3} title="AI help" hint="Reads carrier emails and drafts replies with Google Gemini. Off sends nothing to Google.">
+        <Toggle label="AI help" checked={settings.ai?.enabled !== false} onChange={(on) => {
+            forgetAiStatus();
+            update({ ai: { enabled: on } });
+          }} />
+      </Option>
+      <Option index={4} title="Motion">
         <Segmented
           label="Motion"
           value={a.motion}

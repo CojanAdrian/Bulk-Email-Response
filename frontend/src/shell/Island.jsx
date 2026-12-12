@@ -8,12 +8,14 @@ const OPEN_SIZE = { width: 440, height: 164 };
 // The pill at the top of the window. At rest it shows the inbox state; when
 // an inquiry arrives it springs open with who wrote and what about. A
 // notice ({ tone, title, detail }) widens it for a short confirmation.
-function Island({ inquiry = null, onDismiss, notice = null, pendingCount = 0, gmailConnected = null }) {
+function Island({ inquiry = null, onDismiss, onDismissNotice, notice = null, pendingCount = 0, gmailConnected = null, gmailFailing = false }) {
   const navigate = useNavigate();
   const open = inquiry !== null;
   const showNotice = !open && notice !== null;
   const size = open ? OPEN_SIZE : showNotice ? NOTICE_SIZE : IDLE_SIZE;
   const disconnected = gmailConnected === false;
+  const failing = !disconnected && gmailFailing;
+  const idleText = disconnected ? 'Gmail not connected' : failing ? 'Inbox check failing' : 'Inbox live';
 
   // Opens this exact inquiry, not just the list.
   function view() {
@@ -29,28 +31,42 @@ function Island({ inquiry = null, onDismiss, notice = null, pendingCount = 0, gm
       }`}
     >
       {showNotice && (
-        <p role="status" className="absolute inset-0 flex items-center justify-between gap-3 px-[15px] text-xs font-medium">
+        <div role="status" className="absolute inset-0 flex items-center justify-between gap-3 px-[15px] text-xs font-medium">
           <span className="flex min-w-0 items-center gap-2 text-text">
             <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${notice.tone === 'error' ? 'bg-hot' : 'bg-success'}`} />
             <span className="truncate">{notice.title}</span>
           </span>
-          {notice.detail && <span className="shrink-0 font-semibold text-text-muted">{notice.detail}</span>}
-        </p>
+          {notice.action ? (
+            <button
+              type="button"
+              onClick={() => {
+                onDismissNotice?.();
+                notice.action.onClick();
+              }}
+              title="Undo (Ctrl+Z)"
+              className="-mr-2 shrink-0 rounded-full bg-white/[0.14] px-3 py-1 font-semibold text-text transition-colors hover:bg-white/25"
+            >
+              {notice.action.label}
+            </button>
+          ) : (
+            notice.detail && <span className="shrink-0 font-semibold text-text-muted">{notice.detail}</span>
+          )}
+        </div>
       )}
 
       {!open && !showNotice && (
         <button
           type="button"
           onClick={() => navigate('/inquiries')}
-          aria-label={`${disconnected ? 'Gmail not connected' : 'Inbox live'}${pendingCount > 0 ? `, ${pendingCount} waiting` : ''}. Open inquiries`}
+          aria-label={`${idleText}${pendingCount > 0 ? `, ${pendingCount} waiting` : ''}. Open inquiries`}
           className="absolute inset-0 flex items-center justify-between gap-3 px-[15px] text-xs font-medium"
         >
           <span className="flex min-w-0 items-center gap-2 text-text-muted">
             <span
               aria-hidden="true"
-              className={`h-1.5 w-1.5 shrink-0 rounded-full ${disconnected ? 'bg-hot' : 'bg-success motion-safe:animate-pulse'}`}
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${disconnected || failing ? 'bg-hot' : 'bg-success motion-safe:animate-pulse'}`}
             />
-            <span className="truncate">{disconnected ? 'Gmail not connected' : 'Inbox live'}</span>
+            <span className="truncate" title={failing ? 'New emails have not been checked for over 5 minutes. Settings > Gmail shows the error.' : undefined}>{idleText}</span>
           </span>
           {pendingCount > 0 && <span className="shrink-0 font-semibold text-hot">{pendingCount} waiting</span>}
         </button>

@@ -30,3 +30,33 @@ export function useGmailConnected() {
 
   return connected;
 }
+
+const STALE_MS = 5 * 60 * 1000;
+
+// True when the inbox check has been failing for over five minutes: new
+// carrier emails are not arriving, and the person should know.
+export function useGmailFailing() {
+  const [health, setHealth] = useState({ okAt: null, error: null });
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    let ignore = false;
+    Promise.resolve()
+      .then(() => getGmailStatus())
+      .then((data) => {
+        if (!ignore && data) setHealth({ okAt: data.pollOkAt || null, error: data.pollError || null });
+      })
+      .catch(() => {});
+    const off = subscribe('gmail:health', (payload) => setHealth({ okAt: payload?.okAt || null, error: payload?.error || null }));
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    return () => {
+      ignore = true;
+      off();
+      clearInterval(timer);
+    };
+  }, []);
+
+  if (!health.error) return false;
+  const okAt = health.okAt ? new Date(health.okAt).getTime() : 0;
+  return !okAt || now - okAt > STALE_MS;
+}
