@@ -31,18 +31,18 @@ export function Stepper({ value, onChange, step = 1, min = 0, max = Infinity, fo
         type="button"
         aria-label={`Less ${label}`}
         onClick={() => set(value - step)}
-        className="grid h-[30px] w-[30px] place-items-center rounded-full text-[17px] text-text-muted transition-[scale,background-color] duration-300 ease-spring hover:bg-white/[0.12] hover:text-text active:scale-[0.85]"
+        className="grid h-[30px] w-[30px] place-items-center rounded-full text-lg text-text-muted transition-[scale,background-color] duration-300 ease-spring hover:bg-white/[0.12] hover:text-text active:scale-[0.85]"
       >
         −
       </button>
-      <output aria-live="polite" className="min-w-[78px] text-center text-[15px] font-semibold tabular-nums">
+      <output aria-live="polite" className="min-w-[78px] text-center text-base font-semibold tabular-nums">
         {format(value)}
       </output>
       <button
         type="button"
         aria-label={`More ${label}`}
         onClick={() => set(value + step)}
-        className="grid h-[30px] w-[30px] place-items-center rounded-full text-[17px] text-text-muted transition-[scale,background-color] duration-300 ease-spring hover:bg-white/[0.12] hover:text-text active:scale-[0.85]"
+        className="grid h-[30px] w-[30px] place-items-center rounded-full text-lg text-text-muted transition-[scale,background-color] duration-300 ease-spring hover:bg-white/[0.12] hover:text-text active:scale-[0.85]"
       >
         +
       </button>
@@ -64,7 +64,7 @@ export function Segmented({ label, value, onChange, options }) {
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(option.value)}
-            className={`relative isolate rounded-full px-3.5 py-[7px] text-[12.5px] font-medium transition-colors ${selected ? 'font-semibold text-black' : 'text-text-muted hover:text-text'}`}
+            className={`relative isolate rounded-full px-3.5 py-[7px] text-sm font-medium transition-colors ${selected ? 'font-semibold text-black' : 'text-text-muted hover:text-text'}`}
           >
             {selected && <motion.span layoutId={`${group}-pill`} transition={{ type: 'spring', stiffness: 420, damping: 32 }} className="absolute inset-0 -z-10 rounded-full bg-accent" />}
             {option.label}
@@ -107,8 +107,8 @@ export function Ring({ value, goal, size = 96, label }) {
         />
       </svg>
       <div className="absolute inset-0 grid place-content-center text-center" aria-hidden="true">
-        <b className="text-[34px] font-bold leading-none tracking-[-0.05em]"><RollingNumber value={String(value)} /></b>
-        <small className="text-[11.5px] text-text-muted">of {goal}</small>
+        <b className="text-4xl font-bold leading-none tracking-[-0.05em]"><RollingNumber value={String(value)} /></b>
+        <small className="text-xs text-text-muted">of {goal}</small>
       </div>
     </div>
   );
@@ -151,7 +151,7 @@ export function Bars({ values, width = 120, height = 44, highlight = 0, label })
       {values.map((value, index) => (
         <motion.i
           key={index}
-          className={`block flex-1 rounded-[3px] ${index >= values.length - highlight ? 'bg-success' : 'bg-white/[0.22]'}`}
+          className={`block flex-1 rounded-chip ${index >= values.length - highlight ? 'bg-success' : 'bg-white/[0.22]'}`}
           initial={{ height: 0 }}
           animate={{ height: `${Math.max(4, (value / max) * 100)}%` }}
           transition={{ type: 'spring', stiffness: 140, damping: 16, delay: 0.5 + index * 0.05 }}

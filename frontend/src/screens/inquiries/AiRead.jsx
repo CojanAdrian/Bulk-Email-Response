@@ -68,7 +68,7 @@ function chipText(source) {
 // SourceText); point at one and its mark lights up. One AI made up rather
 // than found says "not in email". The read only runs when you press the
 // button: nothing goes to Google on its own.
-function AiRead({ inquiry, read, sources = [], active = null, onActive, onBusyChange, onRead, onUseLoad, onSetAside, waiting }) {
+function AiRead({ inquiry, read, sources = [], active = null, onActive, onBusyChange, onRead, onUseLoad, onSetAside, waiting, canMatch = waiting }) {
   const available = useAiAvailable();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -86,25 +86,25 @@ function AiRead({ inquiry, read, sources = [], active = null, onActive, onBusyCh
       });
   }
 
-  if (!read && (!available || !waiting)) return null;
+  if (!read && (!available || !canMatch)) return null;
   const otherLoad = read?.loadId && inquiry.matched_load_id && Number(read.loadId) !== Number(inquiry.matched_load_id);
 
   return (
-    <div className="mt-2.5 max-w-[92%] rounded-[14px] border border-white/[0.08] px-3 py-2 text-[12.5px]">
+    <div className="mt-2.5 max-w-[92%] rounded-card border border-white/[0.08] px-3 py-2 text-sm">
       <div className="flex items-center justify-between gap-3">
         <p className="caps">AI read</p>
-        {available && waiting && (
-          <button type="button" onClick={run} disabled={busy} className="rounded-full bg-white/[0.1] px-2.5 py-0.5 text-[11.5px] font-semibold text-text transition-colors hover:bg-white/20 disabled:opacity-50">
+        {available && canMatch && (
+          <button type="button" onClick={run} disabled={busy} className="rounded-full bg-white/[0.1] px-2.5 py-0.5 text-xs font-semibold text-text transition-colors hover:bg-white/20 disabled:opacity-50">
             {busy ? 'Reading…' : read ? 'Read again' : 'Read with AI'}
           </button>
         )}
       </div>
       {read?.kind && read.kind !== 'inquiry' ? (
         <p className="mt-1.5 flex flex-wrap items-center gap-2 text-text">
-          <span className="rounded-full bg-hot/15 px-2 py-0.5 text-[11px] font-semibold text-hot">{notInquiryLabel({ ai_kind: read.kind })}</span>
+          <span className="rounded-full bg-hot/15 px-2 py-0.5 text-2xs font-semibold text-hot">{notInquiryLabel({ ai_kind: read.kind })}</span>
           <span className="text-text-muted">Not a carrier asking about a load.</span>
           {waiting && onSetAside && (
-            <button type="button" onClick={onSetAside} className="ml-auto rounded-full bg-white/[0.1] px-2.5 py-0.5 text-[11.5px] font-semibold text-text transition-colors hover:bg-white/20">
+            <button type="button" onClick={onSetAside} className="ml-auto rounded-full bg-white/[0.1] px-2.5 py-0.5 text-xs font-semibold text-text transition-colors hover:bg-white/20">
               Set aside
             </button>
           )}
@@ -125,8 +125,8 @@ function AiRead({ inquiry, read, sources = [], active = null, onActive, onBusyCh
                   >
                     <i aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: `rgb(${source.colour})`, boxShadow: `0 0 8px rgb(${source.colour} / 0.6)` }} />
                     <span className="truncate">{chipText(source)}</span>
-                    {!source.where && <span className="shrink-0 rounded-full bg-hot/15 px-1.5 text-[10.5px] font-semibold text-hot">not in email</span>}
-                    {source.where === 'subject' && <span className="shrink-0 text-[10.5px] text-text-muted">subject</span>}
+                    {!source.where && <span className="shrink-0 rounded-full bg-hot/15 px-1.5 text-2xs font-semibold text-hot">not in email</span>}
+                    {source.where === 'subject' && <span className="shrink-0 text-2xs text-text-muted">subject</span>}
                   </li>
                 );
               })}
@@ -134,7 +134,7 @@ function AiRead({ inquiry, read, sources = [], active = null, onActive, onBusyCh
           ) : (
             <p className="mt-1 text-text-muted">Nothing specific found in the email.</p>
           )}
-          {otherLoad && waiting && (
+          {otherLoad && canMatch && (
             <p className="mt-1 text-hot">
               AI thinks this is about a different load.{' '}
               <button type="button" onClick={() => onUseLoad(Number(read.loadId))} className="font-semibold underline underline-offset-2">

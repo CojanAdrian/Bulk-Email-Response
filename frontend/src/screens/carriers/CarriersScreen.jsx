@@ -46,24 +46,24 @@ function CarrierRow({ carrier, current, onOpen, onHover, onStar }) {
       <motion.div
         layoutId={`carrier-${carrier.id}`}
         transition={SHEET_SPRING}
-        className={`flex items-center gap-1 rounded-[18px] pr-2 transition-colors hover:bg-white/[0.065] ${current ? 'bg-white/[0.065]' : ''}`}
+        className={`flex items-center gap-1 rounded-panel pr-2 transition-colors hover:bg-white/[0.065] ${current ? 'bg-white/[0.065]' : ''}`}
       >
         <button type="button" onClick={() => onOpen(carrier.id)} aria-label={`Open ${carrier.company_name}`} className="flex min-w-0 flex-1 items-center gap-3.5 px-[14px] py-[11px] text-left">
           <span
             aria-hidden="true"
-            className={`grid h-10 w-10 shrink-0 place-items-center rounded-[13px] text-[12px] font-bold ${starred ? 'bg-gold text-black shadow-[0_0_18px_rgb(var(--color-gold)/0.35)]' : 'bg-white/[0.08] text-text-muted'}`}
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-card text-xs font-bold ${starred ? 'bg-gold text-black shadow-[0_0_18px_rgb(var(--color-gold)/0.35)]' : 'bg-white/[0.08] text-text-muted'}`}
           >
             {initials(carrier.company_name)}
           </span>
           <span className="min-w-0 flex-1">
-            <span className={`block truncate text-[15px] font-semibold tracking-[-0.02em] ${starred ? 'text-gold' : ''}`}>{carrier.company_name}</span>
-            <span className="mt-0.5 block truncate text-[12px] text-text-muted">
+            <span className={`block truncate text-base font-semibold tracking-[-0.02em] ${starred ? 'text-gold' : ''}`}>{carrier.company_name}</span>
+            <span className="mt-0.5 block truncate text-xs text-text-muted">
               {[carrier.mc_number && `MC ${carrier.mc_number}`, carrier.dispatcher_name, carrier.dispatcher_phone].filter(Boolean).join(' · ') || 'No contact on file'}
             </span>
           </span>
           <span className="flex shrink-0 gap-1">
             {equipment.slice(0, 3).map((code) => (
-              <span key={code} title={EQUIPMENT_LABEL[code] || code} className="rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[10.5px] font-semibold text-text-muted">
+              <span key={code} title={EQUIPMENT_LABEL[code] || code} className="rounded-md bg-white/[0.08] px-1.5 py-0.5 text-2xs font-semibold text-text-muted">
                 {code}
               </span>
             ))}
@@ -84,21 +84,21 @@ function MatchRow({ match, searchedEquipment, current, onOpen, onHover }) {
         type="button"
         onClick={() => onOpen(match.carrierId)}
         aria-label={`Open ${match.carrierName}`}
-        className={`grid w-full grid-cols-[1fr_auto] gap-x-3 rounded-[16px] px-3.5 py-[10px] text-left transition-colors hover:bg-white/[0.065] ${current ? 'bg-white/[0.065]' : ''}`}
+        className={`grid w-full grid-cols-[1fr_auto] gap-x-3 rounded-card px-3.5 py-[10px] text-left transition-colors hover:bg-white/[0.065] ${current ? 'bg-white/[0.065]' : ''}`}
       >
         <span className="min-w-0">
-          <span className={`flex items-center gap-1.5 truncate text-[15px] font-semibold tracking-[-0.02em] ${Number(match.starred) ? 'text-gold' : ''}`}>
+          <span className={`flex items-center gap-1.5 truncate text-base font-semibold tracking-[-0.02em] ${Number(match.starred) ? 'text-gold' : ''}`}>
             {Number(match.starred) ? <StarIcon filled className="h-3.5 w-3.5 shrink-0" /> : null}
             {match.carrierName}
           </span>
-          <span className="mt-0.5 block truncate text-[12px] text-text-muted">{[where, match.mc_number && `MC ${match.mc_number}`, match.dispatcher_phone].filter(Boolean).join(' · ')}</span>
+          <span className="mt-0.5 block truncate text-xs text-text-muted">{[where, match.mc_number && `MC ${match.mc_number}`, match.dispatcher_phone].filter(Boolean).join(' · ')}</span>
           {match.equipmentMismatch && (
-            <span className="mt-1.5 inline-block rounded-full bg-hot/15 px-2 py-px text-[11px] font-medium text-hot">No {EQUIPMENT_LABEL[searchedEquipment] || searchedEquipment || 'matching equipment'} on file</span>
+            <span className="mt-1.5 inline-block rounded-full bg-hot/15 px-2 py-px text-2xs font-medium text-hot">No {EQUIPMENT_LABEL[searchedEquipment] || searchedEquipment || 'matching equipment'} on file</span>
           )}
         </span>
         <span className="flex flex-col items-end gap-1">
-          <span className={`whitespace-nowrap rounded-full px-2 py-px text-[11px] font-semibold ${tier.tone}`}>{tier.label}</span>
-          {match.laneCount > 1 && <span className="text-[11px] text-text-muted">{match.laneCount} lanes on file</span>}
+          <span className={`whitespace-nowrap rounded-full px-2 py-px text-2xs font-semibold ${tier.tone}`}>{tier.label}</span>
+          {match.laneCount > 1 && <span className="text-2xs text-text-muted">{match.laneCount} lanes on file</span>}
         </span>
       </button>
     </li>
@@ -114,7 +114,7 @@ function LaneFinder({ open, onOpen, onClose, count, form, onPointerLeave, childr
       <button
         type="button"
         onClick={onOpen}
-        className={`mat ${place} flex items-center gap-3.5 rounded-[24px] px-5 py-4 text-left transition-[scale] duration-500 ease-spring hover:scale-[1.03] motion-safe:animate-[slide-in_1.1s_var(--spring)_0.4s_both]`}
+        className={`mat ${place} flex items-center gap-3.5 rounded-sheet px-5 py-4 text-left transition-[scale] duration-500 ease-spring hover:scale-[1.03] motion-safe:animate-[slide-in_1.1s_var(--spring)_0.4s_both]`}
       >
         <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-accent-ink">
           <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -124,7 +124,7 @@ function LaneFinder({ open, onOpen, onClose, count, form, onPointerLeave, childr
         </span>
         <span className="min-w-0">
           <span className="caps block">Lane search</span>
-          <span className="mt-0.5 block text-[15px] font-semibold tracking-[-0.02em]">Find carriers for a lane</span>
+          <span className="mt-0.5 block text-base font-semibold tracking-[-0.02em]">Find carriers for a lane</span>
         </span>
       </button>
     );
@@ -133,12 +133,12 @@ function LaneFinder({ open, onOpen, onClose, count, form, onPointerLeave, childr
     <section
       aria-label="Find carriers for a lane"
       onPointerLeave={onPointerLeave}
-      className={`mat ${place} flex max-h-[calc(100dvh-200px)] flex-col overflow-hidden rounded-[28px] motion-safe:animate-[pop-in_500ms_var(--spring)]`}
+      className={`mat ${place} flex max-h-[calc(100dvh-200px)] flex-col overflow-hidden rounded-sheet motion-safe:animate-[pop-in_500ms_var(--spring)]`}
     >
       <CloseButton onClose={onClose} />
       <div className="px-5 pb-3 pt-5">
         <p className="caps">Lane search</p>
-        <h2 className="mt-0.5 pr-10 text-[17px] font-semibold tracking-[-0.02em]">
+        <h2 className="mt-0.5 pr-10 text-lg font-semibold tracking-[-0.02em]">
           {count === null ? 'Find carriers for a lane' : `${count} carrier${count === 1 ? '' : 's'} for this lane`}
         </h2>
         <div className="mt-3">{form}</div>
@@ -347,7 +347,7 @@ function CarriersScreen({ focusedLoad, onClearFocusedLoad }) {
         <>
           {status === 'loading' && (
             <div className="px-2 pt-2">
-              <Skeleton count={6} height="3.6rem" className="rounded-[18px]" />
+              <Skeleton count={6} height="3.6rem" className="rounded-panel" />
             </div>
           )}
           {status === 'error' && (
@@ -357,7 +357,7 @@ function CarriersScreen({ focusedLoad, onClearFocusedLoad }) {
           )}
           {status === 'ready' && mode === 'starred' && listed.length === 0 && (
             <EmptyNote title={query ? `No starred carrier matches "${query}".` : 'No starred carriers yet.'}>
-              {query ? null : 'Star your best carriers with the star on their row or profile. Loads they have run light up on the board.'}
+              {query ? null : 'Star a carrier on its row. Their loads light up on the board.'}
             </EmptyNote>
           )}
           {status === 'ready' && mode !== 'starred' && carriers.length === 0 && (
@@ -406,11 +406,11 @@ function CarriersScreen({ focusedLoad, onClearFocusedLoad }) {
         )}
         {searchStatus === 'loading' && (
           <div className="px-2 pt-2">
-            <Skeleton count={4} height="3.8rem" className="rounded-[18px]" />
+            <Skeleton count={4} height="3.8rem" className="rounded-panel" />
           </div>
         )}
-        {searchStatus === 'idle' && <EmptyNote title="Where is the load going?">Type a lane above, or open a load and choose Find carriers.</EmptyNote>}
-        {searchStatus === 'ready' && matches.length === 0 && <EmptyNote title="No carriers for this lane yet.">Carriers show up here once they have run nearby, or are tagged for these states.</EmptyNote>}
+        {searchStatus === 'idle' && <EmptyNote title="Where is the load going?">Type a lane above.</EmptyNote>}
+        {searchStatus === 'ready' && matches.length === 0 && <EmptyNote title="No carriers for this lane yet.">They show up once they run nearby.</EmptyNote>}
         {searchStatus === 'ready' && results?.laneMatches?.length > 0 && (
           <ul aria-label="Lane matches">
             {results.laneMatches.map((match) => (

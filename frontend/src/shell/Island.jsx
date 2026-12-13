@@ -27,7 +27,7 @@ function Island({ inquiry = null, onDismiss, onDismissNotice, notice = null, pen
     <div
       style={{ width: size.width, height: size.height }}
       className={`relative max-w-[calc(100vw-9rem)] overflow-hidden bg-black shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.16),0_14px_50px_rgba(0,0,0,0.7)] transition-[width,height,border-radius] duration-[800ms] ease-spring motion-reduce:transition-none ${
-        open ? 'rounded-[34px]' : 'rounded-[22px]'
+        open ? 'rounded-modal' : 'rounded-sheet'
       }`}
     >
       {showNotice && (
@@ -76,7 +76,7 @@ function Island({ inquiry = null, onDismiss, onDismissNotice, notice = null, pen
         <div role="alert" className="absolute inset-0 flex flex-col px-5 py-[18px]">
           <button type="button" onClick={view} className="min-w-0 text-left">
             <p className="truncate text-sm text-text-muted">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-hot">New inquiry from</span>{' '}
+              <span className="text-2xs font-semibold uppercase tracking-[0.08em] text-hot">New inquiry from</span>{' '}
               <b className="font-semibold text-text">{inquiry.from_address}</b>
             </p>
             <p className="mt-1.5 line-clamp-2 text-sm leading-snug text-text-muted">{inquiry.subject || 'No subject'}</p>
@@ -85,14 +85,14 @@ function Island({ inquiry = null, onDismiss, onDismissNotice, notice = null, pen
             <button
               type="button"
               onClick={view}
-              className="flex-1 rounded-full bg-accent py-[9px] text-center text-[12.5px] font-semibold text-accent-ink transition-[scale] duration-300 ease-spring active:scale-95"
+              className="flex-1 rounded-full bg-accent py-[9px] text-center text-sm font-semibold text-accent-ink transition-[scale] duration-300 ease-spring active:scale-95"
             >
               View
             </button>
             <button
               type="button"
               onClick={() => onDismiss?.()}
-              className="flex-1 rounded-full bg-white/[0.12] py-[9px] text-center text-[12.5px] font-semibold text-text transition-[scale] duration-300 ease-spring active:scale-95"
+              className="flex-1 rounded-full bg-white/[0.12] py-[9px] text-center text-sm font-semibold text-text transition-[scale] duration-300 ease-spring active:scale-95"
             >
               Later
             </button>

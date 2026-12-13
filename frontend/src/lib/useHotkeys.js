@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-function isTypingTarget(target) {
+// A field you are typing in: shortcuts and paste-to-import leave it alone.
+export function isTypingTarget(target) {
   if (!target || !(target instanceof Element)) return false;
   if (target.isContentEditable) return true;
   const tag = target.tagName;

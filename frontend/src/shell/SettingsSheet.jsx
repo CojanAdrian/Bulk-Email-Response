@@ -31,8 +31,8 @@ function Option({ title, hint, children, index = 0 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-white/[0.07] py-4 motion-safe:animate-[rise-in_700ms_var(--spring)_both]" style={{ animationDelay: `${index * 50}ms` }}>
       <div className="min-w-[12rem] flex-1">
-        <p className="text-[14.5px] font-semibold tracking-[-0.015em]">{title}</p>
-        {hint && <p className="mt-0.5 text-[12.5px] leading-snug text-text-muted">{hint}</p>}
+        <p className="text-sm font-semibold tracking-[-0.015em]">{title}</p>
+        {hint && <p className="mt-0.5 text-sm leading-snug text-text-muted">{hint}</p>}
       </div>
       {children}
     </div>
@@ -78,23 +78,23 @@ function PasswordForm() {
       })
       .catch((err) => setState({ busy: false, error: err.message || 'Could not change the password.', done: false }));
   }
-  const field = 'w-full rounded-xl border px-3 py-2 text-[13px] text-text';
+  const field = 'w-full rounded-xl border px-3 py-2 text-sm text-text';
   return (
     <form onSubmit={submit} className="grid w-full gap-2 sm:grid-cols-3">
       <input type="password" autoComplete="current-password" aria-label="Current password" placeholder="Current" value={form.current} onChange={(e) => setForm({ ...form, current: e.target.value })} className={field} />
       <input type="password" autoComplete="new-password" aria-label="New password" placeholder="New, 8+ characters" value={form.next} onChange={(e) => setForm({ ...form, next: e.target.value })} className={field} />
       <input type="password" autoComplete="new-password" aria-label="Confirm new password" placeholder="New again" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} className={field} />
       <div className="flex items-center gap-3 sm:col-span-3">
-        <button type="submit" disabled={state.busy || !form.next} className="rounded-full bg-white/10 px-4 py-2 text-[12.5px] font-semibold hover:bg-white/[0.18] disabled:opacity-50">
+        <button type="submit" disabled={state.busy || !form.next} className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/[0.18] disabled:opacity-50">
           {state.busy ? 'Saving...' : 'Change password'}
         </button>
         {state.error && (
-          <span role="alert" className="text-[12.5px] text-error">
+          <span role="alert" className="text-sm text-error">
             {state.error}
           </span>
         )}
         {state.done && (
-          <span role="status" className="text-[12.5px] text-success">
+          <span role="status" className="text-sm text-success">
             Password changed.
           </span>
         )}
@@ -116,11 +116,11 @@ function Profile({ username }) {
           placeholder={username}
           onChange={(e) => setName(e.target.value)}
           onBlur={() => name !== settings.profile.displayName && update({ profile: { displayName: name } })}
-          className="w-56 rounded-xl border px-3 py-2 text-[13px] text-text"
+          className="w-56 rounded-xl border px-3 py-2 text-sm text-text"
         />
       </Option>
       <Option index={1} title="Sign-in" hint="Your username or Google account.">
-        <span className="rounded-xl bg-white/[0.08] px-3 py-2 text-[13px] text-text-muted">{username}</span>
+        <span className="rounded-xl bg-white/[0.08] px-3 py-2 text-sm text-text-muted">{username}</span>
       </Option>
       <Option index={2} title="Password">
         <PasswordForm />
@@ -143,7 +143,7 @@ function SignaturePreview({ html }) {
         if (doc?.body) setHeight(Math.min(Math.max(doc.body.scrollHeight, 40), 360));
       }}
       style={{ height }}
-      className="w-full rounded-[14px] border-0 bg-white"
+      className="w-full rounded-card border-0 bg-white"
     />
   );
 }
@@ -174,27 +174,27 @@ function SignatureEditor() {
       ignore = true;
     };
   }, []);
-  if (!status?.connected) return <p className="text-[12.5px] text-text-muted">Connect Gmail to set a signature.</p>;
+  if (!status?.connected) return <p className="text-sm text-text-muted">Connect Gmail to set a signature.</p>;
   const usingGoogle = google.state === 'ready' && google.html;
   return (
     <div className="w-full">
-      {google.state === 'loading' && <p className="mb-3 text-[12.5px] text-text-muted">Reading your Gmail signature…</p>}
+      {google.state === 'loading' && <p className="mb-3 text-sm text-text-muted">Reading your Gmail signature…</p>}
       {usingGoogle && (
         <div className="mb-4">
-          <p className="mb-2 flex items-center gap-2 text-[12.5px] text-text">
-            <span className="rounded-full bg-success/15 px-2 py-px text-[11px] font-semibold text-success">In use</span>
+          <p className="mb-2 flex items-center gap-2 text-sm text-text">
+            <span className="rounded-full bg-success/15 px-2 py-px text-2xs font-semibold text-success">In use</span>
             Your Gmail signature ends every reply.
           </p>
           <SignaturePreview html={google.html} />
-          <p className="mt-2 text-[11.5px] text-text-muted">To change it, edit your signature in Gmail settings. Replies pick it up within 10 minutes.</p>
+          <p className="mt-2 text-xs text-text-muted">To change it, edit your signature in Gmail settings. Replies pick it up within 10 minutes.</p>
         </div>
       )}
       {google.state === 'ready' && !google.html && (
-        <p className="mb-3 text-[12.5px] text-text-muted">No signature is set in Gmail, so replies use the one below. Set one in Gmail and it will be used instead.</p>
+        <p className="mb-3 text-sm text-text-muted">No signature is set in Gmail, so replies use the one below. Set one in Gmail and it will be used instead.</p>
       )}
-      {google.state === 'error' && <p className="mb-3 text-[12.5px] text-text-muted">Could not read your Gmail signature right now; replies use the one below until it can.</p>}
-      {usingGoogle && <p className="mb-1.5 text-[12px] text-text-muted">Backup, used only if Gmail cannot be reached:</p>}
-      <textarea aria-label="Signature" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} className="w-full rounded-[14px] border px-3 py-2 text-[13px] text-text" placeholder={'Your name\nCompany\nPhone'} />
+      {google.state === 'error' && <p className="mb-3 text-sm text-text-muted">Could not read your Gmail signature right now; replies use the one below until it can.</p>}
+      {usingGoogle && <p className="mb-1.5 text-xs text-text-muted">Backup, used only if Gmail cannot be reached:</p>}
+      <textarea aria-label="Signature" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} className="w-full rounded-card border px-3 py-2 text-sm text-text" placeholder={'Your name\nCompany\nPhone'} />
       <div className="mt-2 flex items-center gap-3">
         <button
           type="button"
@@ -208,12 +208,12 @@ function SignatureEditor() {
               })
               .catch((err) => setState({ busy: false, saved: false, error: err.message || 'Could not save.' }));
           }}
-          className="rounded-full bg-white/10 px-4 py-2 text-[12.5px] font-semibold hover:bg-white/[0.18] disabled:opacity-50"
+          className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/[0.18] disabled:opacity-50"
         >
           {state.busy ? 'Saving...' : 'Save signature'}
         </button>
-        {state.saved && <span className="text-[12.5px] text-success">Saved.</span>}
-        {state.error && <span className="text-[12.5px] text-error">{state.error}</span>}
+        {state.saved && <span className="text-sm text-success">Saved.</span>}
+        {state.error && <span className="text-sm text-error">{state.error}</span>}
       </div>
     </div>
   );
@@ -349,30 +349,30 @@ function SettingsSheet({ section, username, onSection, onClose, onLogout }) {
         animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
         exit={{ opacity: 0, scale: 0.7, x: 100, y: -140, transition: { duration: 0.25 } }}
         transition={{ type: 'spring', stiffness: 220, damping: 26 }}
-        className="mat fixed inset-3 z-[52] m-auto grid h-[min(640px,calc(100dvh-24px))] w-[min(940px,calc(100vw-24px))] grid-rows-[auto_1fr] overflow-hidden rounded-[34px] text-text md:grid-cols-[230px_1fr] md:grid-rows-1"
+        className="mat fixed inset-3 z-[52] m-auto grid h-[min(640px,calc(100dvh-24px))] w-[min(940px,calc(100vw-24px))] grid-rows-[auto_1fr] overflow-hidden rounded-modal text-text md:grid-cols-[230px_1fr] md:grid-rows-1"
       >
         <nav aria-label="Settings sections" className="relative flex gap-1 overflow-x-auto border-b border-white/[0.07] bg-black/25 p-3 md:flex-col md:border-b-0 md:border-r md:p-[28px_14px]">
-          <h2 className="hidden px-3 pb-[18px] text-[24px] font-bold tracking-[-0.045em] md:block">Settings</h2>
+          <h2 className="hidden px-3 pb-[18px] text-2xl font-bold tracking-[-0.045em] md:block">Settings</h2>
           {SECTIONS.map((s) => (
             <button
               key={s.key}
               type="button"
               onClick={() => onSection(s.key)}
               aria-current={s.key === current.key ? 'page' : undefined}
-              className={`relative isolate shrink-0 rounded-[12px] px-3 py-2.5 text-left text-[13.5px] font-medium transition-colors ${s.key === current.key ? 'font-semibold text-black' : 'text-text-muted hover:text-text'}`}
+              className={`relative isolate shrink-0 rounded-card px-3 py-2.5 text-left text-sm font-medium transition-colors ${s.key === current.key ? 'font-semibold text-black' : 'text-text-muted hover:text-text'}`}
             >
-              {s.key === current.key && <motion.span layoutId="settings-slab" transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="absolute inset-0 -z-10 rounded-[12px] bg-accent" />}
+              {s.key === current.key && <motion.span layoutId="settings-slab" transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="absolute inset-0 -z-10 rounded-card bg-accent" />}
               {s.label}
             </button>
           ))}
-          <button type="button" onClick={onLogout} className="mt-auto hidden px-3 pt-4 text-left text-[12.5px] text-text-muted hover:text-text md:block">
+          <button type="button" onClick={onLogout} className="mt-auto hidden px-3 pt-4 text-left text-sm text-text-muted hover:text-text md:block">
             Sign out
           </button>
         </nav>
         <div className="relative min-h-0 overflow-y-auto px-6 py-6 [scrollbar-width:none] md:px-[34px] md:py-[30px]">
           <CloseButton onClose={onClose} />
-          <h3 className="text-[30px] font-bold tracking-[-0.05em]">{current.label}</h3>
-          <p className="mb-4 mt-1.5 text-[13.5px] text-text-muted">{current.blurb}</p>
+          <h3 className="text-3xl font-bold tracking-[-0.05em]">{current.label}</h3>
+          <p className="mb-4 mt-1.5 text-sm text-text-muted">{current.blurb}</p>
           {error && (
             <p role="alert" className="mb-3 rounded-xl bg-error-bg px-3 py-2 text-sm text-error">
               {error}

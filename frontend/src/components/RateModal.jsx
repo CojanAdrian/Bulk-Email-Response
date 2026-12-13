@@ -19,6 +19,7 @@ import BookingCarrierFields from './BookingCarrierFields';
 import UnsavedChangesBar from './UnsavedChangesBar';
 import { useDirtyGuard } from '../lib/useDirtyGuard';
 import { useCloseConfirmation } from '../lib/useCloseConfirmation';
+import Loading from '../ui/Loading';
 import Select from './Select';
 
 const MotionModalCard = motion(ModalCard);
@@ -205,7 +206,7 @@ function RateModal({ load, onClose, onSaved }) {
         {...preset.modal.backdrop}
       >
         <MotionModalCard className="w-full max-w-lg" footer={footer} {...preset.modal.card}>
-          <h2 id="rate-modal-title" className="mb-5 text-[28px] font-bold leading-none tracking-[-0.045em] text-text">
+          <h2 id="rate-modal-title" className="mb-5 text-3xl font-bold leading-none tracking-[-0.045em] text-text">
             Edit load {load.load_number}
           </h2>
 
@@ -220,7 +221,7 @@ function RateModal({ load, onClose, onSaved }) {
                 value={fields.origin_city}
                 onChange={(e) => handleFieldChange('origin_city', e.target.value)}
                 onPlaceSelected={({ city, state }) => setFields((prev) => ({ ...prev, origin_city: city, origin_state: state }))}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
             <div>
@@ -232,7 +233,7 @@ function RateModal({ load, onClose, onSaved }) {
                 ariaLabel="Origin state"
                 value={fields.origin_state}
                 onChange={(state) => handleFieldChange('origin_state', state)}
-                className="rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
             <div>
@@ -243,7 +244,7 @@ function RateModal({ load, onClose, onSaved }) {
                 id="origin_zip"
                 value={fields.origin_zip}
                 onChange={(e) => handleFieldChange('origin_zip', e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
           </div>
@@ -259,7 +260,7 @@ function RateModal({ load, onClose, onSaved }) {
                 value={fields.dest_city}
                 onChange={(e) => handleFieldChange('dest_city', e.target.value)}
                 onPlaceSelected={({ city, state }) => setFields((prev) => ({ ...prev, dest_city: city, dest_state: state }))}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
             <div>
@@ -271,7 +272,7 @@ function RateModal({ load, onClose, onSaved }) {
                 ariaLabel="Destination state"
                 value={fields.dest_state}
                 onChange={(state) => handleFieldChange('dest_state', state)}
-                className="rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
             <div>
@@ -282,7 +283,7 @@ function RateModal({ load, onClose, onSaved }) {
                 id="dest_zip"
                 value={fields.dest_zip}
                 onChange={(e) => handleFieldChange('dest_zip', e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
           </div>
@@ -325,7 +326,7 @@ function RateModal({ load, onClose, onSaved }) {
                 id="weight"
                 value={fields.weight}
                 onChange={(e) => handleFieldChange('weight', e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
           </div>
@@ -357,7 +358,7 @@ function RateModal({ load, onClose, onSaved }) {
                 id="commodity"
                 value={fields.commodity}
                 onChange={(e) => handleFieldChange('commodity', e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
             <div>
@@ -368,7 +369,7 @@ function RateModal({ load, onClose, onSaved }) {
                 id="temperature"
                 value={fields.temperature}
                 onChange={(e) => handleFieldChange('temperature', e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
             <div>
@@ -379,7 +380,7 @@ function RateModal({ load, onClose, onSaved }) {
                 id="stops"
                 value={stops}
                 onChange={(e) => setStops(e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
           </div>
@@ -392,7 +393,7 @@ function RateModal({ load, onClose, onSaved }) {
             value={fields.comment}
             onChange={(e) => handleFieldChange('comment', e.target.value)}
             rows={2}
-            className="mb-4 w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+            className="mb-4 w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
           />
 
           <ExtraStopsEditor stops={extraStops} onChange={setExtraStops} />
@@ -409,14 +410,14 @@ function RateModal({ load, onClose, onSaved }) {
             </label>
             {useCustomReply && (
               <>
-                {previewLoading && <p className="mb-1 text-xs text-text-muted">Loading suggested text...</p>}
+                {previewLoading && <Loading className="mb-1 !text-xs">Writing the suggested text</Loading>}
                 <textarea
                   id="customReplyText"
                   aria-label="Custom reply text"
                   value={customReplyText}
                   onChange={(e) => setCustomReplyText(e.target.value)}
                   rows={5}
-                  className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors font-mono"
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors font-mono"
                 />
                 <p className="mt-1 text-xs text-text-muted">
                   Sent as-is instead of the auto-generated PU/DEL/Weight/Rate reply — useful for multi-pick/multi-drop

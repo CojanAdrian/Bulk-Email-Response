@@ -21,10 +21,10 @@ export function InstallApp() {
   if (state === 'installed') {
     return (
       <div className="flex items-center gap-4 border-t border-white/[0.07] py-5">
-        <img src="/icon-192.png" alt="" className="h-14 w-14 rounded-[16px]" />
+        <img src="/icon-192.png" alt="" className="h-14 w-14 rounded-card" />
         <div>
-          <p className="text-[15px] font-semibold">You are using the BulkPosting app.</p>
-          <p className="mt-0.5 text-[12.5px] text-text-muted">It updates by itself. To remove it, right-click its icon in the Start menu and choose Uninstall.</p>
+          <p className="text-base font-semibold">You are using the BulkPosting app.</p>
+          <p className="mt-0.5 text-sm text-text-muted">It updates by itself. To remove it, right-click its icon in the Start menu and choose Uninstall.</p>
         </div>
       </div>
     );
@@ -32,39 +32,39 @@ export function InstallApp() {
 
   return (
     <div className="border-t border-white/[0.07] pt-5">
-      <div className="flex flex-wrap items-center gap-5 rounded-[24px] bg-white/[0.045] p-5 ring-1 ring-inset ring-white/[0.07]">
-        <img src="/icon-192.png" alt="" className="h-[72px] w-[72px] rounded-[20px] shadow-[0_12px_40px_rgba(0,0,0,0.6)]" />
+      <div className="flex flex-wrap items-center gap-5 rounded-sheet bg-white/[0.045] p-5 ring-1 ring-inset ring-white/[0.07]">
+        <img src="/icon-192.png" alt="" className="h-[72px] w-[72px] rounded-panel shadow-[0_12px_40px_rgba(0,0,0,0.6)]" />
         <div className="min-w-[12rem] flex-1">
-          <p className="text-[19px] font-bold tracking-[-0.03em]">BulkPosting app</p>
-          <p className="mt-0.5 text-[12.5px] leading-snug text-text-muted">Install it from your browser in one click. Nothing to download.</p>
+          <p className="text-lg font-bold tracking-[-0.03em]">BulkPosting app</p>
+          <p className="mt-0.5 text-sm leading-snug text-text-muted">Install it from your browser in one click. Nothing to download.</p>
         </div>
         {state === 'ready' && (
           <button
             type="button"
             onClick={async () => setDeclined(!(await install()))}
-            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13.5px] font-bold text-black transition-transform duration-300 ease-spring hover:scale-[1.04] active:scale-95"
+            className="inline-flex items-center gap-2 rounded-full pill-light px-5 py-2.5 text-sm font-bold transition-transform duration-300 ease-spring hover:scale-[1.04] active:scale-95"
           >
             Install BulkPosting
           </button>
         )}
       </div>
-      {declined && <p className="mt-2 px-1 text-[12px] text-text-muted">Not installed. You can install it any time from here.</p>}
+      {declined && <p className="mt-2 px-1 text-xs text-text-muted">Not installed. You can install it any time from here.</p>}
 
       <ul className="mt-5 grid gap-3 sm:grid-cols-2">
         {PERKS.map(([title, detail], index) => (
-          <li key={title} className="rounded-[18px] bg-white/[0.03] px-4 py-3 motion-safe:animate-[rise-in_700ms_var(--spring)_both]" style={{ animationDelay: `${index * 60}ms` }}>
-            <p className="text-[13.5px] font-semibold">{title}</p>
-            <p className="mt-0.5 text-[12.5px] leading-snug text-text-muted">{detail}</p>
+          <li key={title} className="rounded-panel bg-white/[0.03] px-4 py-3 motion-safe:animate-[rise-in_700ms_var(--spring)_both]" style={{ animationDelay: `${index * 60}ms` }}>
+            <p className="text-sm font-semibold">{title}</p>
+            <p className="mt-0.5 text-sm leading-snug text-text-muted">{detail}</p>
           </li>
         ))}
       </ul>
 
       {state === 'manual' && (
         <div className="mt-5 border-t border-white/[0.07] pt-4">
-          <p className="text-[13.5px] font-semibold">Install from your browser’s menu</p>
+          <p className="text-sm font-semibold">Install from your browser’s menu</p>
           <ul className="mt-2 space-y-2">
             {MANUAL.map(([browser, how]) => (
-              <li key={browser} className="text-[12.5px] leading-snug text-text-muted">
+              <li key={browser} className="text-sm leading-snug text-text-muted">
                 <span className="font-semibold text-text">{browser}:</span> {how}
               </li>
             ))}

@@ -102,7 +102,7 @@ function DateField({ value, onChange, ariaLabel, placeholder = 'mm/dd/yyyy', cla
           anchorEl={wrapperRef.current}
           role="dialog"
           ariaLabel={ariaLabel}
-          className="mat rounded-[22px] p-3"
+          className="mat rounded-sheet p-3"
         >
           <DateTimeCalendar
             mode="date"

@@ -15,7 +15,7 @@ function SlideToConfirm({ label, busyLabel = 'Sending…', busy = false, disable
   const [done, setDone] = useState(false);
   const fade = useTransform(x, [0, range * 0.6], [1, 0]);
   const fill = useTransform(x, (v) => v + (size === 'sm' ? 28 : 40));
-  const dims = size === 'sm' ? { h: 'h-8', knob: 'h-6 w-6', text: 'text-[11.5px]', pad: 4, knobPx: 24 } : { h: 'h-11', knob: 'h-9 w-9', text: 'text-[13px]', pad: 4, knobPx: 36 };
+  const dims = size === 'sm' ? { h: 'h-8', knob: 'h-6 w-6', text: 'text-xs', pad: 4, knobPx: 24 } : { h: 'h-11', knob: 'h-9 w-9', text: 'text-sm', pad: 4, knobPx: 36 };
   const locked = disabled || busy || done;
 
   function maxX() {

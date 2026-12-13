@@ -104,9 +104,9 @@ function TimeScrubber({ value, onChange, label = 'Time' }) {
 
   return (
     <div className="select-none">
-      <div className="mb-1.5 flex items-baseline justify-center gap-1.5 font-display text-[26px] font-bold tracking-[-0.04em] text-text">
+      <div className="mb-1.5 flex items-baseline justify-center gap-1.5 font-display text-2xl font-bold tracking-[-0.04em] text-text">
         <RollingNumber value={clock} />
-        <span className="text-[13px] font-semibold tracking-normal text-text-muted">{half}</span>
+        <span className="text-sm font-semibold tracking-normal text-text-muted">{half}</span>
       </div>
       <div
         ref={box}
@@ -129,7 +129,7 @@ function TimeScrubber({ value, onChange, label = 'Time' }) {
               <span key={i} className="absolute top-2" style={{ left: i * GAP }}>
                 <span className={`block w-px -translate-x-1/2 rounded-full ${hour ? 'h-4 bg-text/60' : i % 2 === 0 ? 'h-2.5 bg-text/30' : 'h-1.5 bg-text/20'}`} />
                 {hour && h % 2 === 0 && (
-                  <span className="absolute top-5 -translate-x-1/2 whitespace-nowrap text-[9.5px] font-semibold tabular-nums text-text-muted">
+                  <span className="absolute top-5 -translate-x-1/2 whitespace-nowrap text-2xs font-semibold tabular-nums text-text-muted">
                     {h === 0 ? '12a' : h === 12 ? '12p' : h < 12 ? `${h}a` : `${h - 12}p`}
                   </span>
                 )}

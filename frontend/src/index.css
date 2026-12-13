@@ -107,11 +107,18 @@
 
   /* Small uppercase label above a value */
   .caps {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: rgb(var(--color-text) / 0.34);
+    color: rgb(var(--color-text) / 0.5);
+  }
+
+  /* A light pill on the dark glass, in the theme's own text colour (was
+     plain white with black text, which ignored the colour themes). */
+  .pill-light {
+    background-color: rgb(var(--color-text));
+    color: rgb(var(--color-shell-bg));
   }
 
   .grain {

@@ -89,8 +89,8 @@ export function parseTemp(comment, equipment) {
   if (!REEFER_EQUIPMENT[equipment]) return null;
   if (/\b(keep\s+)?frozen\b/i.test(comment)) return 'Frozen';
   let m =
-    comment.match(/\btemp(?:erature)?\s*:?\s*(-?\d+)\s*[-–\/to]+\s*(-?\d+)/i) ||
-    comment.match(/(-?\d+)\s*[-–\/]\s*(-?\d+)\s*(?:degrees?|°\s*[fc]?|\bf\b)/i);
+    comment.match(/\btemp(?:erature)?\s*:?\s*(-?\d+)\s*[-–/to]+\s*(-?\d+)/i) ||
+    comment.match(/(-?\d+)\s*[-–/]\s*(-?\d+)\s*(?:degrees?|°\s*[fc]?|\bf\b)/i);
   if (m && m[1] && m[2]) return `${m[1]}–${m[2]}°F`;
   m = comment.match(/\btemp(?:erature)?\s*:?\s*(-?\d+)/i) || comment.match(/(-?\d+)\s*(?:degrees?|°\s*[fc]?)/i);
   if (m) return `${m[1]}°F`;

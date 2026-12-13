@@ -24,7 +24,7 @@ function BookingCarrierModal({ load, onClose }) {
         {...preset.modal.backdrop}
       >
         <MotionModalCard className="w-full max-w-lg" {...preset.modal.card}>
-          <h2 id="booking-carrier-modal-title" className="mb-2 text-[28px] font-bold leading-none tracking-[-0.045em] text-text">
+          <h2 id="booking-carrier-modal-title" className="mb-2 text-3xl font-bold leading-none tracking-[-0.045em] text-text">
             Who's running load {load.load_number}?
           </h2>
           <p className="mb-4 text-sm text-text-muted">Marked as booked -- log the carrier now, or skip and add it later from the load.</p>

@@ -18,7 +18,7 @@ const ModalCard = forwardRef(function ModalCard({ children, className = '', body
   return (
     <div
       ref={ref}
-      className={`mat flex w-full flex-col overflow-hidden rounded-t-[30px] text-text sm:rounded-[34px] ${className}`}
+      className={`mat flex w-full flex-col overflow-hidden rounded-t-sheet text-text sm:rounded-modal ${className}`}
       style={{ ...style, maxHeight }}
       {...rest}
     >

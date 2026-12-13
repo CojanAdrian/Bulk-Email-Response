@@ -1,14 +1,12 @@
 const express = require('express');
 const asyncHandler = require('../lib/asyncHandler');
+const { replySubject } = require('../lib/replySubject');
 const { getAccessToken } = require('../lib/googleOAuth');
 const { sendReply, markMessageRead } = require('../lib/gmailClient');
 const { signedReplyFor } = require('../lib/signature');
+const { composeReply } = require('../lib/replyComposer');
 const { INQUIRY_JOIN_FIELDS, INQUIRY_JOINS, attachLiveReplyBody, fetchInquiryWithLoad } = require('../lib/inquiryQueries');
 
-function replySubject(originalSubject) {
-  const subject = originalSubject || '';
-  return subject.toLowerCase().startsWith('re:') ? subject : `Re: ${subject}`;
-}
 
 function createInquiriesRouter(pool, wsHub) {
   const router = express.Router();
@@ -59,7 +57,10 @@ function createInquiriesRouter(pool, wsHub) {
       throw Object.assign(new Error('Inquiry is not pending review'), { status: 400 });
     }
 
-    const [accountRows] = await pool.query('SELECT * FROM email_accounts WHERE id = ?', [inquiry.email_account_id]);
+    // The account it came in on, or the one connected now (disconnecting
+    // and connecting Gmail again gives the account a new id).
+    let [accountRows] = await pool.query('SELECT * FROM email_accounts WHERE id = ?', [inquiry.email_account_id]);
+    if (accountRows.length === 0) [accountRows] = await pool.query('SELECT * FROM email_accounts WHERE user_id = ? LIMIT 1', [userId]);
     if (accountRows.length === 0) {
       throw Object.assign(new Error('Gmail account is no longer connected'), { status: 400 });
     }
@@ -125,9 +126,9 @@ function createInquiriesRouter(pool, wsHub) {
       pool.query("INSERT INTO load_events (load_id, user_id, kind, detail) VALUES (?, ?, 'replied', ?)", [inquiry.matched_load_id, userId, String(inquiry.from_address || '').slice(0, 200)]).catch(() => {});
     }
 
-    const [updated] = await pool.query('SELECT * FROM email_inquiries WHERE id = ?', [inquiry.id]);
-    if (wsHub) wsHub.emitToUser(userId, 'inquiry:updated', updated[0]);
-    return updated[0];
+    const updated = await fetchInquiryWithLoad(pool, inquiry.id);
+    if (wsHub) wsHub.emitToUser(userId, 'inquiry:updated', updated);
+    return updated;
   }
 
   router.post('/:id/send', asyncHandler(async (req, res) => {
@@ -173,9 +174,9 @@ function createInquiriesRouter(pool, wsHub) {
     }
 
     await pool.query("UPDATE email_inquiries SET reply_status = 'rejected' WHERE id = ?", [req.params.id]);
-    const [updated] = await pool.query('SELECT * FROM email_inquiries WHERE id = ?', [req.params.id]);
-    if (wsHub) wsHub.emitToUser(req.session.userId, 'inquiry:updated', updated[0]);
-    res.json(updated[0]);
+    const updated = await fetchInquiryWithLoad(pool, req.params.id);
+    if (wsHub) wsHub.emitToUser(req.session.userId, 'inquiry:updated', updated);
+    res.json(updated);
   }));
 
   // Re-assigns an inquiry to a different load than whichever tier picked
@@ -188,26 +189,35 @@ function createInquiriesRouter(pool, wsHub) {
     if (!inquiry) {
       return res.status(404).json({ error: 'Inquiry not found' });
     }
-    if (inquiry.reply_status !== 'pending_review') {
+    // Waiting ones, and ones that matched no load (never sent or set aside).
+    if (inquiry.reply_status !== 'pending_review' && inquiry.reply_status !== 'none') {
       return res.status(400).json({ error: 'Inquiry is not pending review' });
     }
 
     const { matched_load_id } = req.body;
     let loadId = null;
+    let load = null;
     if (matched_load_id !== null && matched_load_id !== undefined) {
-      const [loadRows] = await pool.query('SELECT id FROM loads WHERE id = ? AND user_id = ?', [matched_load_id, req.session.userId]);
+      const [loadRows] = await pool.query('SELECT * FROM loads WHERE id = ? AND user_id = ?', [matched_load_id, req.session.userId]);
       if (loadRows.length === 0) {
         return res.status(404).json({ error: 'Load not found' });
       }
       loadId = loadRows[0].id;
+      load = loadRows[0];
     }
 
     const matchTier = loadId ? 'manual' : 'none';
     const status = loadId ? 'matched' : 'needs_review';
+    // Picking a load for an unmatched email puts it in Waiting with that
+    // load's reply.
+    const replyStatus = loadId ? 'pending_review' : inquiry.reply_status;
+    const replyBody = load ? load.custom_reply_body || composeReply(load) : inquiry.reply_body;
     await pool.query(
-      'UPDATE email_inquiries SET matched_load_id = ?, match_tier = ?, status = ? WHERE id = ?',
-      [loadId, matchTier, status, req.params.id]
+      'UPDATE email_inquiries SET matched_load_id = ?, match_tier = ?, status = ?, reply_status = ?, reply_body = ? WHERE id = ?',
+      [loadId, matchTier, status, replyStatus, replyBody, req.params.id]
     );
+    // AI's draft was written for the old load: it must not come back.
+    await pool.query('UPDATE ai_reads SET draft = NULL, load_id = NULL WHERE inquiry_id = ?', [req.params.id]);
 
     const updated = await fetchInquiryWithLoad(pool, req.params.id);
     if (wsHub) wsHub.emitToUser(req.session.userId, 'inquiry:updated', updated);

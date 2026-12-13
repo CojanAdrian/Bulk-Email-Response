@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node src/server.js",
     "setup-db": "node scripts/setup-db.js",
-    "test": "jest --runInBand --forceExit"
+    "test": "jest --runInBand --forceExit",
+    "lint": "eslint src scripts tests",
+    "test:docker": "node scripts/test-with-docker.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",
@@ -23,6 +25,9 @@
     "zipcodes": "^8.0.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
     "jest": "^29.7.0",
     "supertest": "^7.0.0"
   }

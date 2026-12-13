@@ -45,3 +45,15 @@ export function deleteView(id) {
 export function getWeek(start) {
   return get(`/api/assist/week${start ? `?start=${encodeURIComponent(start)}` : ''}`);
 }
+
+// AI plans changes to your loads from a request in plain words. Nothing
+// changes until the plan is applied.
+export function planLoadEdits(instruction) {
+  return post('/api/assist/load-edits/plan', { instruction }, { timeoutMs: 75000 });
+}
+
+// changes: [{ id, fields: { target_pay: 2100, ... } }]. Resolves with
+// { updated, undo }, where undo has the same shape with the old values.
+export function applyLoadEdits(changes) {
+  return post('/api/assist/load-edits/apply', { changes }, { timeoutMs: 60000 });
+}

@@ -34,7 +34,7 @@ function LoginPage({ onLoginSuccess, onSwitchToRegister }) {
     <AuthFrame>
         <form onSubmit={handleSubmit}>
           <p className="caps">Welcome back</p>
-          <h1 className="mb-6 mt-2 text-[34px] font-bold leading-none tracking-[-0.05em] text-text">Sign in</h1>
+          <h1 className="mb-6 mt-2 text-4xl font-bold leading-none tracking-[-0.05em] text-text">Sign in</h1>
 
           {displayedError && (
             <p id="login-error" role="alert" className="mb-4 text-sm text-error">

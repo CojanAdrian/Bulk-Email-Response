@@ -47,7 +47,7 @@ function FollowUpForm({ loadId = null, carrierId = null, defaultNote = '', onDon
   }
 
   return (
-    <form onSubmit={submit} className="mt-4 rounded-[18px] bg-white/[0.055] p-3.5" aria-label="Remind me">
+    <form onSubmit={submit} className="mt-4 rounded-panel bg-white/[0.055] p-3.5" aria-label="Remind me">
       <label className="caps" htmlFor="followup-note">
         Remind me
       </label>
@@ -57,7 +57,7 @@ function FollowUpForm({ loadId = null, carrierId = null, defaultNote = '', onDon
         value={note}
         onChange={(event) => setNote(event.target.value)}
         placeholder="Call the carrier back, check the rate…"
-        className="mt-1.5 w-full rounded-xl border px-3 py-2 text-[13px] text-text"
+        className="mt-1.5 w-full rounded-xl border px-3 py-2 text-sm text-text"
       />
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {QUICK.map((item) => (

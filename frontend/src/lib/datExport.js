@@ -95,7 +95,7 @@ export function buildDELSched(rawEarly, rawLate) {
 }
 
 function isStraightBox(equipment) {
-  return STRAIGHT_BOX.hasOwnProperty(String(equipment || '').toUpperCase());
+  return Object.prototype.hasOwnProperty.call(STRAIGHT_BOX, String(equipment || '').toUpperCase());
 }
 
 export function computeLength(equipment, rawComment) {
@@ -105,7 +105,7 @@ export function computeLength(equipment, rawComment) {
     const n = parseInt(m[1], 10);
     if (!isNaN(n) && n >= 20 && n <= 60) return n;
   }
-  return FLATBED_OPEN_DECK.hasOwnProperty(String(equipment || '').toUpperCase()) ? 48 : 53;
+  return Object.prototype.hasOwnProperty.call(FLATBED_OPEN_DECK, String(equipment || '').toUpperCase()) ? 48 : 53;
 }
 
 // The DAT comment: the stop count first ("1P/2D", "MULTI-DROP"), then the

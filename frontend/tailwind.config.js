@@ -24,7 +24,26 @@ export default {
         sans: ['"Inter Variable"', 'Inter', 'system-ui', 'sans-serif'],
         display: ['"Inter Variable"', 'Inter', 'system-ui', 'sans-serif'],
       },
+      // One type scale for the whole app. Sizes only: line height stays the
+      // page's 1.5 unless a leading-* class says otherwise.
+      fontSize: {
+        '2xs': '11px',
+        xs: '12px',
+        sm: '13px',
+        base: '15px',
+        lg: '17px',
+        xl: '20px',
+        '2xl': '24px',
+        '3xl': '28px',
+        '4xl': '34px',
+      },
+      // Five corner sizes: chip, card, panel, sheet, modal.
       borderRadius: {
+        chip: '6px',
+        card: '14px',
+        panel: '18px',
+        sheet: '28px',
+        modal: '34px',
         '4xl': '2rem',
       },
       transitionTimingFunction: {

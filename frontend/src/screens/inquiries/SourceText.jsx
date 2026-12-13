@@ -17,7 +17,7 @@ function SourceText({ text, sources = [], active = null, onActive, reading = fal
         onPointerEnter={() => onActive?.(mark.key)}
         onPointerLeave={() => onActive?.(null)}
         title={`${mark.label}, read by AI`}
-        className="ai-mark rounded-[5px] px-[2px] text-text transition-[box-shadow,background-color] duration-200"
+        className="ai-mark rounded-chip px-[2px] text-text transition-[box-shadow,background-color] duration-200"
         style={{
           '--mark': mark.colour,
           animationDelay: `${index * 160}ms`,

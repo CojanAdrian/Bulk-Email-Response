@@ -3,7 +3,7 @@ import StateSelect from '../../components/StateSelect';
 import Select from '../../components/Select';
 import { EQUIPMENT_OPTIONS } from '../../lib/equipmentOptions';
 
-const FIELD = 'w-full rounded-xl border px-3 py-2 text-[13px] text-text';
+const FIELD = 'w-full rounded-xl border px-3 py-2 text-sm text-text';
 const EQUIPMENT_SELECT = [{ value: '', label: 'Any equipment' }, ...EQUIPMENT_OPTIONS.map((option) => ({ value: option.code, label: `${option.code} — ${option.label}` }))];
 
 export function blankLane() {
@@ -62,7 +62,7 @@ function LaneSearch({ lane, onChange, onSearch, searching, loadNumber, onClearLo
       </div>
       <div className="flex items-center gap-2">
         <Select ariaLabel="Equipment" value={lane.equipment} onChange={(value) => set({ equipment: value })} options={EQUIPMENT_SELECT} size="sm" className="min-w-0 flex-1" />
-        <button type="submit" disabled={searching} className="shrink-0 rounded-full bg-accent px-5 py-2 text-[12.5px] font-semibold text-accent-ink transition-[scale] duration-300 ease-spring active:scale-95 disabled:opacity-60">
+        <button type="submit" disabled={searching} className="shrink-0 rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-ink transition-[scale] duration-300 ease-spring active:scale-95 disabled:opacity-60">
           {searching ? 'Searching...' : 'Search'}
         </button>
       </div>

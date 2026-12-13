@@ -32,12 +32,12 @@ const SECTIONS = [
 function AnomalyReport({ anomalies }) {
   return (
     <Card>
-      <h2 className="mb-5 text-[28px] font-bold leading-none tracking-[-0.045em] text-text">Anomaly Report</h2>
+      <h2 className="mb-5 text-3xl font-bold leading-none tracking-[-0.045em] text-text">Anomaly Report</h2>
       <div className="space-y-4">
         {SECTIONS.map((section) => {
           const rows = anomalies[section.key] || [];
           return (
-            <div key={section.key} className="rounded-[18px] bg-white/[0.05] p-4">
+            <div key={section.key} className="rounded-panel bg-white/[0.05] p-4">
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-text">
                 {section.title}
                 <Badge>{rows.length}</Badge>

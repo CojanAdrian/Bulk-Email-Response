@@ -184,3 +184,32 @@ describe('extractDate', () => {
     expect(extractDate('no date mentioned here')).toBeNull();
   });
 });
+
+describe('whole-word matching', () => {
+  const loads = [
+    { id: 1, load_number: '4521', origin_city: 'Ada', origin_state: 'OK', dest_city: 'Troy', dest_state: 'OH', early_pu: '2026-08-10 08:00:00' },
+  ];
+
+  test('a city inside a longer word is not a match', () => {
+    expect(matchInquiry('We ship across Canada and destroy old pallets', loads).tier).toBe('none');
+  });
+
+  test('a load number inside a longer number is not a match', () => {
+    expect(matchInquiry('Call 214-145-2199 or MC 1452199', loads).tier).not.toBe('load_number');
+  });
+
+  test('capitals in a newsletter headline are not states', () => {
+    expect(matchInquiry('INTRODUCING WEBSITES OR APPS IN ONE CLICK', loads).tier).toBe('none');
+  });
+
+  test('a state after a city and comma always counts', () => {
+    expect(matchInquiry('Anything from Ada, OK to Troy, OH?', loads).tier).toBe('city_state');
+  });
+
+  test('a tie prefers a pickup still ahead over one already past', () => {
+    const { resolveTie } = require('../../src/lib/matchingEngine');
+    const past = { id: 1, early_pu: '2026-01-01 08:00:00' };
+    const ahead = { id: 2, early_pu: '2026-12-20 08:00:00' };
+    expect(resolveTie([past, ahead], '', new Date('2026-12-13T12:00:00')).id).toBe(2);
+  });
+});

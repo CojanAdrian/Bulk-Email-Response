@@ -1,3 +1,5 @@
+const { wallClockReplacer } = require('./wallClock');
+
 function createWsHub() {
   const connectionsByUser = new Map(); // userId -> Set<WebSocket>
 
@@ -16,7 +18,7 @@ function createWsHub() {
   function emitToUser(userId, event, payload) {
     const set = connectionsByUser.get(userId);
     if (!set) return;
-    const message = JSON.stringify({ event, payload });
+    const message = JSON.stringify({ event, payload }, wallClockReplacer);
     set.forEach((ws) => {
       if (ws.readyState === ws.OPEN) ws.send(message);
     });

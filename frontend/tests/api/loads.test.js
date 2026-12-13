@@ -65,7 +65,19 @@ describe('loads api', () => {
     const [url, options] = global.fetch.mock.calls[0];
     expect(url).toContain('/api/loads/upload');
     expect(options.method).toBe('POST');
-    expect(JSON.parse(options.body)).toEqual({ loads: [{ load_number: 'L1' }] });
+    expect(JSON.parse(options.body)).toEqual({ loads: [{ load_number: 'L1' }], more: false });
+  });
+
+  test('uploadLoads sends a big file in parts and adds up the counts', async () => {
+    global.fetch.mockResolvedValue({ ok: true, json: () => Promise.resolve({ inserted: 100, updated: 50 }) });
+    const loads = Array.from({ length: 400 }, (_, i) => ({ load_number: `L${i}` }));
+    const onProgress = vi.fn();
+    const result = await uploadLoads(loads, { onProgress });
+    expect(global.fetch).toHaveBeenCalledTimes(3);
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body).loads).toHaveLength(150);
+    expect(JSON.parse(global.fetch.mock.calls[2][1].body)).toMatchObject({ more: false });
+    expect(result).toEqual({ inserted: 300, updated: 150 });
+    expect(onProgress).toHaveBeenLastCalledWith(400, 400);
   });
 
   test('bulkDeleteLoads posts /api/loads/bulk-delete with the given ids', async () => {

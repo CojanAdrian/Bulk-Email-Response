@@ -16,7 +16,7 @@ function BottomActionBar({ count, children }) {
           animate={preset.sheet.panel.animate}
           exit={preset.sheet.panel.exit}
           transition={preset.sheet.panel.transition}
-          className="mat sticky bottom-2 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-[20px] px-4 py-3 text-sm"
+          className="mat sticky bottom-2 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-panel px-4 py-3 text-sm"
         >
           <span className="font-medium text-text">{count} selected</span>
           {children}

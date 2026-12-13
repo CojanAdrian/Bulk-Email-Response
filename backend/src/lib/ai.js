@@ -1,7 +1,9 @@
-// The only place the beta talks to an AI model (Google Gemini). Every
+// The only place the app talks to an AI model (Google Gemini). Every
 // function returns null when AI is off, unconfigured, slow or failing, and
 // callers then work exactly as without AI.
 const TIMEOUT_MS = 25000;
+// Planning changes over hundreds of loads writes a longer answer.
+const LONG_TIMEOUT_MS = 60000;
 // Tried in order: your GEMINI_MODEL (or 2.5 Flash), then Google's alias for
 // its current Flash model, in case the first is retired or not on your key.
 const FALLBACK_MODEL = 'gemini-flash-latest';
@@ -25,7 +27,7 @@ const PROBLEMS = {
   429: 'The free Gemini limit is used up for now. Try again in a minute.',
 };
 
-async function callModel(model, prompt, { json, maxTokens }) {
+async function callModel(model, prompt, { json, maxTokens, timeoutMs = TIMEOUT_MS }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const generationConfig = { temperature: 0.2, maxOutputTokens: maxTokens, ...(json ? { responseMimeType: 'application/json' } : {}) };
   // 2.5 Flash "thinks" first, and its thinking counts against the output
@@ -33,7 +35,7 @@ async function callModel(model, prompt, { json, maxTokens }) {
   // need no thinking.
   if (/2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -64,7 +66,7 @@ async function callModel(model, prompt, { json, maxTokens }) {
   }
 }
 
-async function generate(prompt, { json = true, maxTokens = 1024 } = {}) {
+async function generate(prompt, { json = true, maxTokens = 1024, timeoutMs } = {}) {
   lastProblem = null;
   if (!configured()) {
     lastProblem = 'AI is not set up. Add GEMINI_API_KEY in Railway.';
@@ -74,7 +76,7 @@ async function generate(prompt, { json = true, maxTokens = 1024 } = {}) {
   const models = first === FALLBACK_MODEL ? [first] : [first, FALLBACK_MODEL];
   let out = null;
   for (const model of models) {
-    out = await callModel(model, prompt, { json, maxTokens });
+    out = await callModel(model, prompt, { json, maxTokens, timeoutMs });
     // Only a missing or refused model is worth trying the other one for.
     if (out.text || (out.status !== 404 && out.status !== 400)) {
       if (out.text) return finish(out.text, model, json);
@@ -176,4 +178,54 @@ Question: ${question}`,
   return out ? out.text : null;
 }
 
-module.exports = { configured, problem, readInquiry, draftReply, answer };
+// Turns "remove the rate on FedEx loads with no target" into a plan: which
+// loads change and how. Never changes anything itself; the person sees the
+// plan and applies it.
+async function planLoadEdits(instruction, loads, { today } = {}) {
+  const line = (l) =>
+    [
+      `#${l.id}`,
+      l.load_number,
+      `${l.origin_city}, ${l.origin_state} -> ${l.dest_city}, ${l.dest_state}`,
+      l.equipment || '',
+      `customer ${l.customer || '-'}`,
+      `pickup ${l.pickup || '-'}`,
+      `target ${l.target_pay ?? '-'}`,
+      `rate in replies ${l.include_rate ? 'yes' : 'no'}`,
+      `max ${l.max_pay ?? '-'}`,
+      l.status,
+      l.comment ? `notes ${String(l.comment).replace(/\s+/g, ' ').slice(0, 60)}` : '',
+    ].join(' | ');
+  const out = await generate(
+    `You change a freight broker's loads when asked. Today is ${today}. Reply with JSON only:
+{"summary": string, "groups": [{"load_ids": [number], "set": {field: value}}], "delete_ids": [number], "unclear": string|null}
+Fields you may set, and their values:
+- target_pay: dollars as a number, or null to remove the target rate
+- include_rate: true or false (whether replies to carriers show the rate)
+- max_pay: dollars or null
+- status: "active", "booked" or "covered"
+- comment, equipment, weight, commodity, temperature, customer, hold_reason: text or null
+- load_type: "contract", "spot" or null
+- early_pu, late_pu, early_del, late_del: "YYYY-MM-DD HH:MM" or null
+- origin_city, origin_state, dest_city, dest_state: text (state as 2 letters)
+Rules:
+- Pick loads only by what the request says (lane, customer, equipment, missing target, dates...). Match names loosely: "fedex" is customer "FedEx Supply Chain".
+- "Delete the rate" / "remove rates" means target_pay null and include_rate false, not deleting the load. Put load ids in delete_ids only when the request clearly asks to delete loads.
+- Group loads that get the same change into one group. A load appears in at most one group.
+- If nothing matches, return empty lists and say why in summary. If the request is unclear, say what is unclear in "unclear" and change nothing.
+- summary: one short sentence, e.g. "Removes the target rate on 12 FedEx loads that had none."
+Request: ${String(instruction).slice(0, 600)}
+Loads (id | load number | lane | equipment | customer | pickup | target | rate in replies | max | status | notes):
+${loads.map(line).join('\n')}`,
+    { maxTokens: 8192, timeoutMs: LONG_TIMEOUT_MS }
+  );
+  if (!out) return null;
+  return {
+    summary: out.summary ? String(out.summary).slice(0, 300) : '',
+    groups: Array.isArray(out.groups) ? out.groups : [],
+    delete_ids: Array.isArray(out.delete_ids) ? out.delete_ids : [],
+    unclear: out.unclear ? String(out.unclear).slice(0, 300) : null,
+  };
+}
+
+module.exports = { configured, problem, readInquiry, draftReply, answer, planLoadEdits };

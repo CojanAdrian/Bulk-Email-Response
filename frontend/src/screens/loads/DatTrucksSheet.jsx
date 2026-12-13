@@ -240,7 +240,7 @@ function DatTrucksSheet({ load, onClose, onSent }) {
               <li
                 key={step.key}
                 aria-current={state === 'now' ? 'step' : undefined}
-                className={`rounded-[16px] px-3.5 py-3 text-[12.5px] ${state === 'now' ? 'bg-white/[0.1] text-text' : 'bg-white/[0.04] text-text-muted'}`}
+                className={`rounded-card px-3.5 py-3 text-sm ${state === 'now' ? 'bg-white/[0.1] text-text' : 'bg-white/[0.04] text-text-muted'}`}
               >
                 <span className="mr-1.5 font-bold text-text">{state === 'done' ? '✓' : i + 1}</span>
                 {step.label}
@@ -253,7 +253,7 @@ function DatTrucksSheet({ load, onClose, onSent }) {
         </ol>
 
         {phase === 'error' && (
-          <div role="alert" className="mt-4 rounded-[16px] bg-error-bg px-4 py-3 text-[13px] text-error">
+          <div role="alert" className="mt-4 rounded-card bg-error-bg px-4 py-3 text-sm text-error">
             {ERRORS[error] || 'The DAT search did not work. Search again in a moment.'}
             {error === 'dat-login' && (
               <a href={DAT_URL} target="_blank" rel="noreferrer" className="ml-2 font-semibold underline">
@@ -264,7 +264,7 @@ function DatTrucksSheet({ load, onClose, onSent }) {
         )}
 
         {phase === 'checking' && check.loginNeeded && (
-          <p role="alert" className="mt-4 rounded-[16px] bg-error-bg px-4 py-3 text-[13px] text-error">
+          <p role="alert" className="mt-4 rounded-card bg-error-bg px-4 py-3 text-sm text-error">
             Highway asked for a login.{' '}
             <button type="button" onClick={() => openOnHighway()} className="font-semibold underline">
               Log in to Highway
@@ -274,7 +274,7 @@ function DatTrucksSheet({ load, onClose, onSent }) {
         )}
 
         {phase === 'done' && (
-          <p role="status" className="mt-4 text-[14px] font-semibold">
+          <p role="status" className="mt-4 text-sm font-semibold">
             {rows.length === 0
               ? 'DAT showed no trucks for this lane right now.'
               : result?.failed
@@ -288,25 +288,25 @@ function DatTrucksSheet({ load, onClose, onSent }) {
 
         {rows.length > 0 && (
           <>
-            <p className="mt-5 text-[11.5px] text-text-muted">
+            <p className="mt-5 text-xs text-text-muted">
               {rows.length} on DAT · {counts.pass || 0} pass · {counts.partial || 0} partial · {counts.fail || 0} fail · {rows.filter((r) => !r.email).length} without email
             </p>
-            <ul aria-label="Carriers from DAT" className="mt-2 divide-y divide-white/[0.06] rounded-[18px] bg-white/[0.03]">
+            <ul aria-label="Carriers from DAT" className="mt-2 divide-y divide-white/[0.06] rounded-panel bg-white/[0.03]">
               {sorted.map((row) => {
                 const out = outcome(row);
                 return (
                   <li key={row.mc} className="flex items-center gap-3 px-4 py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="flex min-w-0 items-center gap-2">
-                        <span className="truncate text-[13.5px] font-semibold">{row.name || 'Unnamed carrier'}</span>
+                        <span className="truncate text-sm font-semibold">{row.name || 'Unnamed carrier'}</span>
                         <CarrierBadge check={row.status} />
                       </p>
-                      <p className="mt-0.5 truncate text-[11.5px] text-text-muted">
+                      <p className="mt-0.5 truncate text-xs text-text-muted">
                         MC {row.mc}
                         {row.email ? ` · ${row.email}` : ''}
                       </p>
                     </div>
-                    <span className={`shrink-0 text-[12px] ${out.strong ? 'font-semibold text-text' : 'text-text-muted'}`}>{out.text}</span>
+                    <span className={`shrink-0 text-xs ${out.strong ? 'font-semibold text-text' : 'text-text-muted'}`}>{out.text}</span>
                   </li>
                 );
               })}
@@ -328,13 +328,13 @@ function DatTrucksSheet({ load, onClose, onSent }) {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, transition: { duration: 0.18 } }}
         transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-        className="mat fixed inset-x-3 bottom-[88px] top-[76px] z-[45] m-auto flex max-h-[calc(100dvh-164px)] flex-col overflow-hidden rounded-[34px] text-text md:inset-x-auto md:bottom-[104px] md:left-[52px] md:top-[84px] md:max-h-[calc(100dvh-188px)] md:w-[700px]"
+        className="mat fixed inset-x-3 bottom-[88px] top-[76px] z-[45] m-auto flex max-h-[calc(100dvh-164px)] flex-col overflow-hidden rounded-modal text-text md:inset-x-auto md:bottom-[104px] md:left-[52px] md:top-[84px] md:max-h-[calc(100dvh-188px)] md:w-[700px]"
       >
         <CloseButton onClose={onClose} />
         <div className="flex min-h-0 flex-col overflow-y-auto px-8 pb-6 pt-7 [scrollbar-width:none]">
           <p className="caps pr-10">Trucks on DAT · {load.load_number}</p>
-          <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-[-0.045em]">{laneText(load)}</h2>
-          <p className="mt-1.5 text-[12.5px] text-text-muted">DAT search → Highway check → email to Pass and Partial carriers.</p>
+          <h2 className="mt-2 text-3xl font-bold leading-tight tracking-[-0.045em]">{laneText(load)}</h2>
+          <p className="mt-1.5 text-sm text-text-muted">DAT search → Highway check → email to Pass and Partial carriers.</p>
 
           {body}
 
@@ -355,7 +355,7 @@ function DatTrucksSheet({ load, onClose, onSent }) {
 }
 
 function Note({ children }) {
-  return <p className="mt-5 rounded-[18px] border border-dashed border-white/[0.14] px-4 py-3 text-[13px] leading-snug text-text-muted">{children}</p>;
+  return <p className="mt-5 rounded-panel border border-dashed border-white/[0.14] px-4 py-3 text-sm leading-snug text-text-muted">{children}</p>;
 }
 
 export default DatTrucksSheet;

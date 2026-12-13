@@ -20,22 +20,30 @@ function createStatsRouter(pool) {
 
   // The numbers for the board's Today panel: loads booked today, average
   // gross profit per load for each of the last seven days, and how quickly
-  // inquiries were answered today. "Today" is the server's calendar day.
+  // inquiries were answered today. "Today" is your own calendar day: the
+  // browser sends its UTC offset, so the day does not roll over in the
+  // evening because the database runs on UTC.
   router.get('/today', asyncHandler(async (req, res) => {
     const userId = req.session.userId;
+    const userOffset = Number.isFinite(Number(req.query.offset)) ? Math.max(-840, Math.min(840, Math.round(Number(req.query.offset)))) : null;
+    const [[{ dbOffset }]] = await pool.query('SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW()) AS dbOffset');
+    // Minutes to add to a database time to get your wall-clock time.
+    const shift = userOffset === null ? 0 : userOffset - Number(dbOffset || 0);
+    const local = (column) => `(${column} + INTERVAL ${shift} MINUTE)`;
+    const startOfToday = `(DATE(NOW() + INTERVAL ${shift} MINUTE) - INTERVAL ${shift} MINUTE)`;
 
     // Each booked load's gross profit is on its latest carrier run.
     const [booked] = await pool.query(
-      `SELECT DATE_FORMAT(l.booked_at, '%Y-%m-%d') AS day, h.gp
+      `SELECT DATE_FORMAT(${local('l.booked_at')}, '%Y-%m-%d') AS day, h.gp
        FROM loads l
        LEFT JOIN (
          SELECT load_id, gp, ROW_NUMBER() OVER (PARTITION BY load_id ORDER BY created_at DESC) AS rn
          FROM carrier_lane_history WHERE load_id IS NOT NULL
        ) h ON h.load_id = l.id AND h.rn = 1
-       WHERE l.user_id = ? AND l.status = 'booked' AND l.booked_at >= CURDATE() - INTERVAL ? DAY`,
+       WHERE l.user_id = ? AND l.status = 'booked' AND l.booked_at >= ${startOfToday} - INTERVAL ? DAY`,
       [userId, SERIES_DAYS - 1]
     );
-    const [[{ today }]] = await pool.query("SELECT DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS today");
+    const [[{ today }]] = await pool.query(`SELECT DATE_FORMAT(${local('NOW()')}, '%Y-%m-%d') AS today`);
 
     const byDay = new Map();
     for (const row of booked) {
@@ -55,16 +63,16 @@ function createStatsRouter(pool) {
     const [replies] = await pool.query(
       `SELECT TIMESTAMPDIFF(SECOND, received_at, reply_sent_at) AS seconds
        FROM email_inquiries
-       WHERE user_id = ? AND reply_status IN ('sent', 'auto_sent') AND reply_sent_at >= CURDATE() AND received_at IS NOT NULL`,
+       WHERE user_id = ? AND reply_status IN ('sent', 'auto_sent') AND reply_sent_at >= ${startOfToday} AND received_at IS NOT NULL`,
       [userId]
     );
     const minutes = replies.map((row) => Math.max(0, Number(row.seconds)) / 60);
     // Reply time per hour of the day, for the small bar chart.
     const [hourly] = await pool.query(
-      `SELECT HOUR(reply_sent_at) AS hour, COUNT(*) AS replies
+      `SELECT HOUR(${local('reply_sent_at')}) AS hour, COUNT(*) AS replies
        FROM email_inquiries
-       WHERE user_id = ? AND reply_status IN ('sent', 'auto_sent') AND reply_sent_at >= CURDATE()
-       GROUP BY HOUR(reply_sent_at)`,
+       WHERE user_id = ? AND reply_status IN ('sent', 'auto_sent') AND reply_sent_at >= ${startOfToday}
+       GROUP BY HOUR(${local('reply_sent_at')})`,
       [userId]
     );
 

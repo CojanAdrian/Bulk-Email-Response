@@ -65,7 +65,7 @@ function DateRangeField({
           anchorEl={buttonRef.current}
           role="dialog"
           ariaLabel={`${legend} window`}
-          className="mat z-50 flex max-h-[85vh] max-w-[calc(100vw-1rem)] flex-col gap-4 overflow-y-auto rounded-[22px] p-3 sm:flex-row"
+          className="mat z-50 flex max-h-[85vh] max-w-[calc(100vw-1rem)] flex-col gap-4 overflow-y-auto rounded-sheet p-3 sm:flex-row"
         >
           <div role="group" aria-label="Early">
             <span className="caps mb-1.5 block">Early</span>
@@ -73,12 +73,12 @@ function DateRangeField({
           </div>
           <div role="group" aria-label="Late">
             <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="block text-[11px] font-semibold uppercase tracking-wide text-text-muted">Late</span>
+              <span className="block text-2xs font-semibold uppercase tracking-wide text-text-muted">Late</span>
               <button
                 type="button"
                 onClick={() => onLateChange(earlyValue)}
                 disabled={!earlyValue}
-                className="rounded-full border border-control-border bg-control px-2.5 py-0.5 text-[10px] font-semibold text-text transition hover:bg-control-hover disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-full border border-control-border bg-control px-2.5 py-0.5 text-2xs font-semibold text-text transition hover:bg-control-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Same as early (appt)
               </button>

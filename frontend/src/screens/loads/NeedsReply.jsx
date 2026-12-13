@@ -32,13 +32,13 @@ function NeedsReply({ inquiries, onHoverLoad }) {
               onClick={() => navigate(`/inquiries/${inquiry.id}`, { state: FROM_ELSEWHERE })}
               onPointerEnter={() => onHoverLoad(inquiry.matched_load_id ?? null)}
               onPointerLeave={() => onHoverLoad(null)}
-              className="mat block w-full rounded-[20px] px-4 py-[13px] text-left transition-[scale,translate] duration-300 ease-spring hover:-translate-x-1.5 hover:scale-[1.03]"
+              className="mat block w-full rounded-panel px-4 py-[13px] text-left transition-[scale,translate] duration-300 ease-spring hover:-translate-x-1.5 hover:scale-[1.03]"
             >
-              <span className="flex items-baseline justify-between gap-3 text-[12.5px] font-semibold text-text">
+              <span className="flex items-baseline justify-between gap-3 text-sm font-semibold text-text">
                 <span className="truncate">{senderName(inquiry.from_address)}</span>
-                <RelativeTime value={inquiry.received_at} className="shrink-0 text-[11.5px] font-medium" />
+                <RelativeTime value={inquiry.received_at} className="shrink-0 text-xs font-medium" />
               </span>
-              <span className="mt-0.5 block truncate text-[12.5px] text-text-muted">{inquiry.subject || 'No subject'}</span>
+              <span className="mt-0.5 block truncate text-sm text-text-muted">{inquiry.subject || 'No subject'}</span>
             </button>
           </li>
         ))}

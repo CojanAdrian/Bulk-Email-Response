@@ -1,6 +1,6 @@
 import Papa from 'papaparse';
 import { parseMcleodRows, cleanText } from './mcleodParser';
-import { uploadLoads } from '../api/loads';
+import { uploadLoads, missingFromUpload } from '../api/loads';
 
 // Turns a McLeod CSV (a File, or the CSV text itself) into loads. Rejects
 // with a message meant to be shown to the user as-is.
@@ -38,15 +38,25 @@ export function parseLoadsCsv(input) {
 
 // Parses and uploads in one go. onStage is told 'parsing' then 'uploading'.
 // Resolves with the server's { inserted, updated } counts.
-export async function importLoads(input, { onStage } = {}) {
+export async function importLoads(input, { onStage, onProgress } = {}) {
   onStage?.('parsing');
   const loads = await parseLoadsCsv(input);
-  onStage?.('uploading');
+  onStage?.('uploading', loads.length);
+  let result;
   try {
-    return await uploadLoads(loads);
+    result = await uploadLoads(loads, { onProgress });
   } catch (err) {
-    throw new Error(`Upload failed — no loads were saved. ${err.message || 'Upload failed.'}`);
+    throw new Error(err.saved ? `Upload stopped. ${err.message} Upload the file again to finish.` : `Upload failed — no loads were saved. ${err.message || 'Upload failed.'}`);
   }
+  // Active loads McLeod no longer lists (only worth asking about when the
+  // file is a full export, not a handful of loads).
+  let missing = [];
+  if (loads.length >= 20) {
+    missing = await missingFromUpload(loads.map((load) => load.load_number))
+      .then((body) => (Array.isArray(body?.loads) ? body.loads : []))
+      .catch(() => []);
+  }
+  return { ...result, total: loads.length, missing };
 }
 
 // Pasted text counts as a CSV when it has a header line and at least one

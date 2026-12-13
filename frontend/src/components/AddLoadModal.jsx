@@ -124,7 +124,7 @@ function AddLoadModal({ onClose, onCreated }) {
         {...preset.modal.backdrop}
       >
         <MotionModalCard className="w-full max-w-lg" footer={footer} {...preset.modal.card}>
-          <h2 id="add-load-title" className="mb-5 text-[28px] font-bold leading-none tracking-[-0.045em] text-text">
+          <h2 id="add-load-title" className="mb-5 text-3xl font-bold leading-none tracking-[-0.045em] text-text">
             Add a load
           </h2>
 
@@ -137,7 +137,7 @@ function AddLoadModal({ onClose, onCreated }) {
                 id="load_number"
                 value={fields.load_number}
                 onChange={(e) => handleFieldChange('load_number', e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
             <CustomerField value={fields.customer} onChange={(value) => handleFieldChange('customer', value)} />
@@ -154,7 +154,7 @@ function AddLoadModal({ onClose, onCreated }) {
                 value={fields.origin_city}
                 onChange={(e) => handleFieldChange('origin_city', e.target.value)}
                 onPlaceSelected={({ city, state }) => setFields((prev) => ({ ...prev, origin_city: city, origin_state: state }))}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
             <div>
@@ -166,7 +166,7 @@ function AddLoadModal({ onClose, onCreated }) {
                 ariaLabel="Origin state"
                 value={fields.origin_state}
                 onChange={(state) => handleFieldChange('origin_state', state)}
-                className="rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
             <div>
@@ -174,7 +174,7 @@ function AddLoadModal({ onClose, onCreated }) {
                 Zip
               </label>
               <input id="origin_zip" value={fields.origin_zip} onChange={(e) => handleFieldChange('origin_zip', e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors" />
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors" />
             </div>
           </div>
 
@@ -189,7 +189,7 @@ function AddLoadModal({ onClose, onCreated }) {
                 value={fields.dest_city}
                 onChange={(e) => handleFieldChange('dest_city', e.target.value)}
                 onPlaceSelected={({ city, state }) => setFields((prev) => ({ ...prev, dest_city: city, dest_state: state }))}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
             <div>
@@ -201,7 +201,7 @@ function AddLoadModal({ onClose, onCreated }) {
                 ariaLabel="Destination state"
                 value={fields.dest_state}
                 onChange={(state) => handleFieldChange('dest_state', state)}
-                className="rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+                className="rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
               />
             </div>
             <div>
@@ -209,7 +209,7 @@ function AddLoadModal({ onClose, onCreated }) {
                 Zip
               </label>
               <input id="dest_zip" value={fields.dest_zip} onChange={(e) => handleFieldChange('dest_zip', e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors" />
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors" />
             </div>
           </div>
 
@@ -248,7 +248,7 @@ function AddLoadModal({ onClose, onCreated }) {
                 Weight
               </label>
               <input id="weight" value={fields.weight} onChange={(e) => handleFieldChange('weight', e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors" />
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors" />
             </div>
           </div>
 
@@ -258,14 +258,14 @@ function AddLoadModal({ onClose, onCreated }) {
                 Commodity
               </label>
               <input id="commodity" value={fields.commodity} onChange={(e) => handleFieldChange('commodity', e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors" />
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors" />
             </div>
             <div>
               <label className="caps mb-1.5 block" htmlFor="temperature">
                 Temperature
               </label>
               <input id="temperature" value={fields.temperature} onChange={(e) => handleFieldChange('temperature', e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors" />
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors" />
             </div>
           </div>
 
@@ -273,7 +273,7 @@ function AddLoadModal({ onClose, onCreated }) {
             Comment
           </label>
           <textarea id="comment" value={fields.comment} onChange={(e) => handleFieldChange('comment', e.target.value)} rows={2}
-            className="mb-4 w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors" />
+            className="mb-4 w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors" />
 
           <div className="mb-4 grid grid-cols-2 gap-2">
             <div>

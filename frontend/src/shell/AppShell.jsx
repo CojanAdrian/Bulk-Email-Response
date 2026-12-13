@@ -20,6 +20,8 @@ import SettingsSheet, { SECTIONS } from './SettingsSheet';
 import { useReminders, RemindersSheet } from './Reminders';
 import { sendCommand } from '../lib/commands';
 import { downloadWeeklyReport } from '../lib/weeklyReport';
+import { bulkUpdateLoadStatus } from '../api/loads';
+import { isTypingTarget } from '../lib/useHotkeys';
 import { THEMES } from '../map/palettes';
 import ShellContext from './ShellContext';
 import { SettingsProvider, useSettings } from './SettingsContext';
@@ -80,7 +82,7 @@ function useNotice() {
   useEffect(() => {
     if (!undoable) return undefined;
     function onKey(event) {
-      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target?.tagName) || event.target?.isContentEditable;
+      const typing = isTypingTarget(event.target);
       if (typing || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z' || event.shiftKey) return;
       event.preventDefault();
       dismiss(undoable.id);
@@ -172,7 +174,7 @@ function useWaitingTooLong({ enabled, minutes, notify }) {
   useEffect(() => {
     if (!enabled) return undefined;
     function check() {
-      Promise.resolve(listInquiries('pending_review', { order: 'oldest' }))
+      Promise.resolve(listInquiries('pending_review', { order: 'oldest', limit: 1 }))
         .then((queue) => {
           const oldest = Array.isArray(queue) ? queue[0] : null;
           if (!oldest || told.current.has(oldest.id)) return;
@@ -232,20 +234,43 @@ function Shell({ username, onLogout, mapDimmed, onLoadsImported, children }) {
     (result, name) => {
       showNotice({ tone: 'success', title: `${name} imported`, detail: `${result.inserted} new · ${result.updated} updated` });
       onLoadsImported?.(result);
+      const missing = result.missing || [];
+      if (missing.length) {
+        const ids = missing.map((load) => load.id);
+        showNotice({
+          tone: 'info',
+          title: `${missing.length} active ${missing.length === 1 ? 'load is' : 'loads are'} not in this file`,
+          detail: 'Covered elsewhere?',
+          action: {
+            label: 'Mark covered',
+            onClick: () =>
+              bulkUpdateLoadStatus(ids, 'covered')
+                .then(() => showNotice({ tone: 'success', title: `${ids.length} marked covered`, action: { label: 'Undo', onClick: () => bulkUpdateLoadStatus(ids, 'active') } }))
+                .catch((err) => showNotice({ tone: 'error', title: err.message || 'Could not mark them covered' })),
+          },
+        });
+      }
     },
     [showNotice, onLoadsImported]
   );
   const handleImportError = useCallback((message) => showNotice({ tone: 'error', title: message }), [showNotice]);
+  // A big file takes a few seconds: say it is on its way.
+  const handleImportStage = useCallback(
+    (stage, count) => {
+      if (stage === 'uploading' && count > 150) showNotice({ tone: 'info', title: `Uploading ${count} loads…` });
+    },
+    [showNotice]
+  );
 
   const shell = useMemo(
     () => ({
       notify: showNotice,
       importFile: (file) =>
-        importLoads(file)
+        importLoads(file, { onStage: handleImportStage })
           .then((result) => handleImported(result, file.name))
           .catch((err) => handleImportError(err.message)),
     }),
-    [showNotice, handleImported, handleImportError]
+    [showNotice, handleImported, handleImportError, handleImportStage]
   );
 
   const tooLong = useCallback(
@@ -322,11 +347,12 @@ function Shell({ username, onLogout, mapDimmed, onLoadsImported, children }) {
         <ShellContext.Provider value={shell}>
           <div className="relative z-10 min-w-0 pt-[72px]">{children}</div>
         </ShellContext.Provider>
-        <ImportDropzone onImported={handleImported} onError={handleImportError} />
+        <ImportDropzone onImported={handleImported} onError={handleImportError} onStage={handleImportStage} />
         <CommandBar pendingCount={pendingCount} gmailConnected={gmailConnected} onSearch={() => setSearching(true)} />
         <AnimatePresence>
           {searching && (
             <SearchPalette
+              onNotify={showNotice}
               onClose={() => setSearching(false)}
               onCommand={runCommand}
               onGo={(to) => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getGmailStatus, getGmailConnectUrl, disconnectGmail, setAutoSendEnabled } from '../../api/gmail';
 import { subscribe } from '../../lib/liveSocket';
 import { GoogleIcon } from '../../components/icons';
+import Loading from '../../ui/Loading';
 import { Toggle } from '../../ui/controls';
 
 // The connected Gmail inbox: which address, whether exact matches are
@@ -38,21 +39,21 @@ function InboxCard() {
   }
 
   return (
-    <section aria-label="Gmail connection" className="mat rounded-[28px] p-[18px]">
+    <section aria-label="Gmail connection" className="mat rounded-sheet p-[18px]">
       <h2 className="caps flex items-center justify-between">
         <span>Inbox</span>
         {status && <span className={status.connected ? 'text-success' : 'text-hot'}>{status.connected ? 'Live' : 'Not connected'}</span>}
       </h2>
-      {!status && !error && <p className="mt-3 text-[13px] text-text-muted">Checking connection...</p>}
+      {!status && !error && <Loading className="mt-3">Checking connection</Loading>}
       {status && !status.connected && (
         <>
-          <p className="mt-3 text-[13px] leading-snug text-text-muted">Connect Gmail to see carrier emails here.</p>
+          <p className="mt-3 text-sm leading-snug text-text-muted">Connect Gmail to see carrier emails here.</p>
           <button
             type="button"
             onClick={() => {
               window.location.href = getGmailConnectUrl();
             }}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-accent py-2.5 text-[13px] font-semibold text-accent-ink transition-[scale] duration-300 ease-spring active:scale-95"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-accent py-2.5 text-sm font-semibold text-accent-ink transition-[scale] duration-300 ease-spring active:scale-95"
           >
             <GoogleIcon className="h-4 w-4" />
             Connect Gmail
@@ -61,12 +62,12 @@ function InboxCard() {
       )}
       {status?.connected && (
         <>
-          <p className="mt-3 truncate text-[15px] font-semibold tracking-[-0.02em]" title={status.gmailAddress}>
+          <p className="mt-3 truncate text-base font-semibold tracking-[-0.02em]" title={status.gmailAddress}>
             {status.gmailAddress}
           </p>
           <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.07] pt-3.5">
             <div>
-              <p className="text-[13px] font-semibold" title="Only when they quote one of your load numbers.">Auto-answer load # matches</p>
+              <p className="text-sm font-semibold" title="Only when they quote one of your load numbers.">Auto-answer load # matches</p>
             </div>
             <Toggle checked={Boolean(status.autoSendEnabled)} onChange={(next) => run(setAutoSendEnabled(next))} disabled={busy} label="Auto-send confident matches" />
           </div>

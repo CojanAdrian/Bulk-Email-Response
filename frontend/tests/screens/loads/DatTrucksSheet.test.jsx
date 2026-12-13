@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, act, waitFor } from '@testing-library/react';
 import DatTrucksSheet, { laneText, offerSubject, datLane } from '../../../src/screens/loads/DatTrucksSheet';
 import { resetCarrierCheck } from '../../../src/lib/carrierCheck';
 import * as offersApi from '../../../src/api/offers';

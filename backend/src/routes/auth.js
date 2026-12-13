@@ -143,7 +143,7 @@ function createAuthRouter(pool) {
       await pool.query(
         `INSERT INTO email_accounts (user_id, gmail_address, refresh_token, connected_at)
          VALUES (?, ?, ?, NOW())
-         ON DUPLICATE KEY UPDATE gmail_address = VALUES(gmail_address), refresh_token = VALUES(refresh_token), connected_at = VALUES(connected_at)`,
+         ON DUPLICATE KEY UPDATE gmail_address = VALUES(gmail_address), refresh_token = COALESCE(VALUES(refresh_token), refresh_token), connected_at = VALUES(connected_at)`,
         [user.id, identity.email, tokens.refresh_token]
       );
     }

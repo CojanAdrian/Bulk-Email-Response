@@ -50,7 +50,7 @@ describe('ImportDropzone', () => {
     const dropped = file();
     fireEvent.drop(window, { dataTransfer: fileTransfer([dropped]) });
     await waitFor(() => expect(onImported).toHaveBeenCalledWith({ inserted: 3, updated: 39 }, 'board.csv'));
-    expect(importer.importLoads).toHaveBeenCalledWith(dropped);
+    expect(importer.importLoads).toHaveBeenCalledWith(dropped, expect.anything());
   });
 
   test('leaves a drop alone when something else already handled it', () => {
@@ -69,7 +69,7 @@ describe('ImportDropzone', () => {
   test('imports pasted CSV text', async () => {
     paste(document.body, { files: [], getData: () => CSV });
     await waitFor(() => expect(onImported).toHaveBeenCalledWith({ inserted: 3, updated: 39 }, 'Pasted loads'));
-    expect(importer.importLoads).toHaveBeenCalledWith(CSV);
+    expect(importer.importLoads).toHaveBeenCalledWith(CSV, expect.anything());
   });
 
   test('does not treat ordinary pasted text as an import', () => {

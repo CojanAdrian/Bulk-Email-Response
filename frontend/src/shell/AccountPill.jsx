@@ -10,7 +10,7 @@ function initialsOf(name) {
 // Who is signed in. The name opens Settings.
 function AccountPill({ username, onLogout, onOpenSettings }) {
   return (
-    <div className="mat flex items-center gap-1 rounded-full py-[5px] pl-[5px] pr-1.5 text-[12.5px] font-medium text-text-muted">
+    <div className="mat flex items-center gap-1 rounded-full py-[5px] pl-[5px] pr-1.5 text-sm font-medium text-text-muted">
       <button
         type="button"
         onClick={onOpenSettings}
@@ -18,7 +18,7 @@ function AccountPill({ username, onLogout, onOpenSettings }) {
         title="Settings"
         className="flex items-center gap-2.5 rounded-full pr-2 transition-[scale,color] duration-300 ease-spring hover:scale-105 hover:text-text"
       >
-        <span aria-hidden="true" className="grid h-7 w-7 place-items-center rounded-full bg-accent text-[11px] font-bold text-accent-ink">
+        <span aria-hidden="true" className="grid h-7 w-7 place-items-center rounded-full bg-accent text-2xs font-bold text-accent-ink">
           {initialsOf(username)}
         </span>
         <span className="hidden max-w-[10rem] truncate lg:inline" title={username}>

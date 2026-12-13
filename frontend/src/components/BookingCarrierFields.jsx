@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { createCarrier, createCarrierHistory, lookupCarrierByMc } from '../api/carriers';
 import PrimaryButton from './PrimaryButton';
+import Loading from '../ui/Loading';
 import MoneyStepper from '../ui/MoneyStepper';
+
+// Your own calendar day (toISOString would give tomorrow in the evening).
+const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 function blankToNull(value) {
   const trimmed = String(value ?? '').trim();
@@ -99,7 +103,7 @@ function BookingCarrierFields({ loadId, originCity, originState, destCity, destS
           driver_name: blankToNull(driverName),
           driver_phone: blankToNull(driverPhone),
           comment: blankToNull(comment),
-          ran_at: new Date().toISOString().slice(0, 10),
+          ran_at: localDay(new Date()),
         })
       )
       .then(() => {
@@ -114,14 +118,14 @@ function BookingCarrierFields({ loadId, originCity, originState, destCity, destS
 
   if (status === 'saved') {
     return (
-      <p className="mb-4 rounded-[14px] bg-success-bg px-3.5 py-2.5 text-[13px] text-success">
+      <p className="mb-4 rounded-card bg-success-bg px-3.5 py-2.5 text-sm text-success">
         Carrier logged for this load.
       </p>
     );
   }
 
   return (
-    <div className="mb-4 rounded-[18px] bg-white/[0.05] p-4">
+    <div className="mb-4 rounded-panel bg-white/[0.05] p-4">
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Who ran this load?</p>
       {error && (
         <p role="alert" className="mb-2 text-xs text-error">
@@ -135,17 +139,17 @@ function BookingCarrierFields({ loadId, originCity, originState, destCity, destS
           value={mcNumber}
           onChange={(e) => setMcNumber(e.target.value)}
           onBlur={handleMcBlur}
-          className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+          className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
         />
         <input
           aria-label="Carrier company name"
           placeholder="Company name"
           value={companyName}
           onChange={(e) => setCompanyName(e.target.value)}
-          className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+          className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
         />
       </div>
-      {mcLookupStatus === 'checking' && <p className="mb-2 text-xs text-text-muted">Checking MC {mcNumber.trim()}...</p>}
+      {mcLookupStatus === 'checking' && <Loading className="mb-2 !text-xs">Checking MC {mcNumber.trim()}</Loading>}
       {mcLookupStatus === 'found' && (
         <p className="mb-2 text-xs font-medium text-success">Existing carrier found — details filled in below.</p>
       )}
@@ -156,14 +160,14 @@ function BookingCarrierFields({ loadId, originCity, originState, destCity, destS
           placeholder="Dispatcher name"
           value={dispatcherName}
           onChange={(e) => setDispatcherName(e.target.value)}
-          className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+          className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
         />
         <input
           aria-label="Dispatcher phone"
           placeholder="Dispatcher phone"
           value={dispatcherPhone}
           onChange={(e) => setDispatcherPhone(e.target.value)}
-          className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+          className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
         />
         <input
           aria-label="Dispatcher email"
@@ -171,7 +175,7 @@ function BookingCarrierFields({ loadId, originCity, originState, destCity, destS
           placeholder="Dispatcher email (optional)"
           value={dispatcherEmail}
           onChange={(e) => setDispatcherEmail(e.target.value)}
-          className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+          className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
         />
         <MoneyStepper ariaLabel="Rate paid" placeholder="Rate" value={rate} onChange={handleRateChange} />
         <input
@@ -182,21 +186,21 @@ function BookingCarrierFields({ loadId, originCity, originState, destCity, destS
             setGp(e.target.value);
             setGpTouched(true);
           }}
-          className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+          className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
         />
         <input
           aria-label="Driver name"
           placeholder="Driver name (optional)"
           value={driverName}
           onChange={(e) => setDriverName(e.target.value)}
-          className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+          className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
         />
         <input
           aria-label="Driver phone"
           placeholder="Driver phone (optional)"
           value={driverPhone}
           onChange={(e) => setDriverPhone(e.target.value)}
-          className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+          className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
         />
       </div>
       <textarea
@@ -205,7 +209,7 @@ function BookingCarrierFields({ loadId, originCity, originState, destCity, destS
         value={comment}
         onChange={(e) => setComment(e.target.value)}
         rows={2}
-        className="mb-2 w-full rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+        className="mb-2 w-full rounded-xl border px-3 py-2 text-sm text-text transition-colors"
       />
       <div className="flex justify-end">
         <PrimaryButton onClick={handleLogCarrier} disabled={status === 'saving'} className="px-3 py-1 text-xs">

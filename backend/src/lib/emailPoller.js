@@ -7,11 +7,8 @@ const { looksLikeAutomatedNotification, isReplySubject } = require('./notificati
 const { readUnsureInquiries } = require('./aiInquiry');
 const { fetchInquiryWithLoad } = require('./inquiryQueries');
 const { candidateMcs } = require('./mcNumbers');
+const { replySubject } = require('./replySubject');
 
-function replySubject(originalSubject) {
-  const subject = originalSubject || '';
-  return subject.toLowerCase().startsWith('re:') ? subject : `Re: ${subject}`;
-}
 
 // A message copied to anyone besides the connected account itself (a team
 // alias, another rep, etc.) is not treated as a direct inquiry at all -- it
@@ -69,14 +66,21 @@ function isListMail(message) {
 }
 
 // Words a carrier uses when asking about freight. Mail that matched no load
-// and has none of these is not an inquiry.
-const LOAD_QUESTION = /\b(loads?|rate|rates|available|avail|truck|trucks|pay|pays|lane|still|book|cover|covered|pick ?up|pu|delivery|del|ref|reference|mc|equipment|reefer|van|flatbed|interested|dispatch|miles?|mi|lbs|weight)\b|\$\s?\d/i;
+// needs one strong word, or two weaker ones: "now available" or "still
+// time to pay" alone is a newsletter, not a carrier.
+const STRONG_LOAD_WORDS = /\b(loads?|rates?|trucks?|lanes?|reefer|flatbed|dry ?van|step ?deck|dispatch(?:er)?|mc ?#?\s?\d|pick ?up|pu|lbs|equipment|ref(?:erence)?\s?#?\s?\d)\b|\$\s?\d/i;
+const WEAK_LOAD_WORDS = [/\bavail(able)?\b/i, /\binterested\b/i, /\bbook(ed)?\b/i, /\bcover(ed)?\b/i, /\bpays?\b/i, /\bmiles?\b/i, /\bdelivery\b/i, /\bweight\b/i, /\bvan\b/i, /\b\d{5,}\b/];
 
 function looksLikeLoadQuestion(message) {
-  return LOAD_QUESTION.test(`${message.subject || ''} ${message.body || ''}`);
+  const text = `${message.subject || ''} ${message.body || ''}`;
+  if (STRONG_LOAD_WORDS.test(text)) return true;
+  return WEAK_LOAD_WORDS.filter((word) => word.test(text)).length >= 2;
 }
 
-const CHECK_BATCH = 40;
+// Waiting inquiries checked against Gmail per check, each at most every
+// few minutes, so a long Waiting list does not cost 40 Gmail calls a check.
+const CHECK_BATCH = 12;
+const RECHECK_AFTER_MIN = 5;
 // Each check also looks a minute before the last one, for mail Gmail had
 // received but not yet listed. Messages already logged are skipped by id.
 const CHECK_OVERLAP_MS = 60 * 1000;
@@ -88,9 +92,10 @@ async function closeAnsweredInquiries(pool, account, accessToken, wsHub) {
   const [waiting] = await pool.query(
     `SELECT id, from_address, gmail_thread_id, received_at FROM email_inquiries
      WHERE email_account_id = ? AND reply_status = 'pending_review' AND gmail_thread_id IS NOT NULL
+       AND (gmail_checked_at IS NULL OR gmail_checked_at < NOW() - INTERVAL ? MINUTE)
      ORDER BY gmail_checked_at IS NOT NULL, gmail_checked_at ASC, received_at DESC
      LIMIT ?`,
-    [account.id, CHECK_BATCH]
+    [account.id, RECHECK_AFTER_MIN, CHECK_BATCH]
   );
   for (const inquiry of waiting) {
     const sender = extractEmailAddresses(inquiry.from_address)[0] || '';

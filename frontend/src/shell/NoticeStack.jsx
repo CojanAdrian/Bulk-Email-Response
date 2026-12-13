@@ -38,7 +38,7 @@ function NoticeStack({ notices, onDismiss, fanned = false }) {
                 // Folded, each card behind is a shade lighter so its edge reads as a layer.
                 backgroundColor: fanned ? 'rgb(0 0 0)' : `rgb(${30 - index * 6} ${30 - index * 6} ${32 - index * 6})`,
               }}
-              className={`absolute inset-x-0 top-0 flex items-center justify-between gap-3 rounded-[22px] px-[15px] text-xs font-medium shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.2),0_14px_40px_rgba(0,0,0,0.6)] transition-[background-color] duration-300 ${
+              className={`absolute inset-x-0 top-0 flex items-center justify-between gap-3 rounded-sheet px-[15px] text-xs font-medium shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.2),0_14px_40px_rgba(0,0,0,0.6)] transition-[background-color] duration-300 ${
                 fanned ? 'pointer-events-auto' : ''
               }`}
             >

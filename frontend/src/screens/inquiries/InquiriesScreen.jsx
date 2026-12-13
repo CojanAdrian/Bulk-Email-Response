@@ -255,7 +255,7 @@ function InquiriesScreen({ refreshKey }) {
       >
         {status === 'loading' && (
           <div className="px-2 pt-2">
-            <Skeleton count={5} height="4.4rem" className="rounded-[18px]" />
+            <Skeleton count={5} height="4.4rem" className="rounded-panel" />
           </div>
         )}
         {status === 'error' && (

@@ -12,7 +12,7 @@ const ScreenPanel = forwardRef(function ScreenPanel(
     <section
       aria-label={label}
       inert={pushedBack ? '' : undefined}
-      className={`mat relative mx-3 mb-28 mt-2 flex min-h-[70vh] origin-[50%_55%] flex-col overflow-hidden rounded-[30px] transition-[scale,filter] duration-700 ease-soft motion-safe:animate-[rise-in_1.1s_var(--spring)_both] md:fixed md:bottom-[104px] md:left-9 md:top-[84px] md:z-10 md:m-0 md:min-h-0 md:w-[540px] ${
+      className={`mat relative mx-3 mb-28 mt-2 flex min-h-[70vh] origin-[50%_55%] flex-col overflow-hidden rounded-sheet transition-[scale,filter] duration-700 ease-soft motion-safe:animate-[rise-in_1.1s_var(--spring)_both] md:fixed md:bottom-[104px] md:left-9 md:top-[84px] md:z-10 md:m-0 md:min-h-0 md:w-[540px] ${
         pushedBack ? 'scale-95 brightness-[0.45]' : ''
       }`}
     >
@@ -22,7 +22,7 @@ const ScreenPanel = forwardRef(function ScreenPanel(
         </p>
         <div className="min-w-0 pb-1">
           <p className="caps truncate">{caption}</p>
-          <h1 className="mt-0.5 truncate text-[17px] font-semibold tracking-[-0.02em]">
+          <h1 className="mt-0.5 truncate text-lg font-semibold tracking-[-0.02em]">
             <span className="sr-only">{count} </span>
             {title}
           </h1>
@@ -49,7 +49,7 @@ export function PlusButton({ label, onClick }) {
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="grid h-10 w-10 place-items-center rounded-full bg-accent text-[22px] font-light text-accent-ink transition-[scale,rotate] duration-500 ease-spring hover:rotate-90 hover:scale-110"
+      className="grid h-10 w-10 place-items-center rounded-full bg-accent text-xl font-light text-accent-ink transition-[scale,rotate] duration-500 ease-spring hover:rotate-90 hover:scale-110"
     >
       +
     </button>
@@ -66,8 +66,8 @@ export function PanelTabs({ label, value, onChange, options }) {
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`-mb-px border-b-[1.5px] pb-3 text-[13px] font-medium transition-colors ${
-            value === option.value ? 'border-text text-text' : 'border-transparent text-text/30 hover:text-text-muted'
+          className={`-mb-px border-b-[1.5px] pb-3 text-sm font-medium transition-colors ${
+            value === option.value ? 'border-text text-text' : 'border-transparent text-text/45 hover:text-text-muted'
           }`}
         >
           {option.label}
@@ -118,18 +118,24 @@ export function PanelSearch({ label, placeholder, value, onChange }) {
         placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-full border py-2 pl-9 pr-3 text-[13px] text-text"
+        className="w-full rounded-full border py-2 pl-9 pr-3 text-sm text-text"
       />
     </label>
   );
 }
 
 // A quiet line for an empty list.
-export function EmptyNote({ title, children }) {
+// An empty list: one line, a short hint, and at most one thing to do.
+export function EmptyNote({ title, children, action }) {
   return (
     <div className="px-6 py-12 text-center">
       <p className="text-base font-semibold text-text">{title}</p>
       {children && <p className="mx-auto mt-1 max-w-xs text-sm text-text-muted">{children}</p>}
+      {action && (
+        <button type="button" onClick={action.onClick} className="mt-4 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-text transition-colors hover:bg-white/[0.18]">
+          {action.label}
+        </button>
+      )}
     </div>
   );
 }

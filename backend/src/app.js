@@ -17,6 +17,7 @@ const { createOffersRouter } = require('./routes/offers');
 const { createAssistRouter } = require('./routes/assist');
 const requireAuth = require('./middleware/requireAuth');
 const { createMemoryStore } = require('./lib/sessionStore');
+const { wallClockReplacer } = require('./lib/wallClock');
 
 // In production (the Docker image), the frontend's built assets are copied
 // to ../frontend-dist alongside this backend and served directly -- one
@@ -33,10 +34,11 @@ const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 function createApp(pool, wsHub, store) {
   const app = express();
+  app.set('json replacer', wallClockReplacer);
 
   app.use(cors({ origin: process.env.FRONTEND_ORIGIN, credentials: true }));
-  // Room for a 300-load McLeod import or the Undo of a large delete.
-  app.use(express.json({ limit: '10mb' }));
+  // Room for an upload part, or the Undo of deleting hundreds of loads.
+  app.use(express.json({ limit: '25mb' }));
   app.use(session({
     store: store || createMemoryStore(),
     secret: process.env.SESSION_SECRET,

@@ -63,18 +63,18 @@ function TodayCard() {
       type="button"
       onClick={() => navigate('/stats')}
       aria-label="Today. Open Stats"
-      className="mat grid w-full grid-cols-[96px_1fr] items-center gap-x-4 gap-y-3.5 rounded-[28px] p-[18px] text-left transition-[scale] duration-500 ease-spring hover:scale-[1.03] motion-safe:animate-[slide-in_1.1s_var(--spring)_0.5s_both]"
+      className="mat grid w-full grid-cols-[96px_1fr] items-center gap-x-4 gap-y-3.5 rounded-sheet p-[18px] text-left transition-[scale] duration-500 ease-spring hover:scale-[1.03] motion-safe:animate-[slide-in_1.1s_var(--spring)_0.5s_both]"
     >
       <Ring value={today.bookedToday} goal={loadsPerDay} label={`${today.bookedToday} of ${loadsPerDay} loads booked today`} />
       <div>
         <p className="caps">Booked today</p>
-        <p className="mt-1.5 text-[12.5px] leading-snug text-text-muted">{goalLine(today.bookedToday, loadsPerDay)}</p>
+        <p className="mt-1.5 text-sm leading-snug text-text-muted">{goalLine(today.bookedToday, loadsPerDay)}</p>
       </div>
 
       <div className="col-span-2 border-t border-white/[0.07] pt-3.5">
         <p className="caps">Margin today</p>
-        <p className={`mt-1 text-[26px] font-bold leading-tight tracking-[-0.045em] tabular-nums ${margin > 0 ? 'text-success' : ''}`}>{margin === null ? 'None yet' : <RollingNumber value={formatMoney(margin)} />}</p>
-        <p className="text-[11.5px] text-text-muted">
+        <p className={`mt-1 text-2xl font-bold leading-tight tracking-[-0.045em] tabular-nums ${margin > 0 ? 'text-success' : ''}`}>{margin === null ? 'None yet' : <RollingNumber value={formatMoney(margin)} />}</p>
+        <p className="text-xs text-text-muted">
           {today.bookedToday === 0 ? 'Nothing booked yet today' : `From ${today.bookedToday} booked load${today.bookedToday === 1 ? '' : 's'}`}
           {unlogged > 0 && margin !== null ? ` · ${unlogged} without a margin` : ''}
         </p>
@@ -83,8 +83,8 @@ function TodayCard() {
       <div className="col-span-2 flex items-end justify-between gap-3.5 border-t border-white/[0.07] pt-3.5">
         <div>
           <p className="caps">Reply time</p>
-          <p className={`mt-1 text-[26px] font-bold leading-tight tracking-[-0.045em] tabular-nums ${slow ? 'text-hot' : ''}`}>{today.medianReplyMinutes === null ? 'None yet' : <RollingNumber value={`${today.medianReplyMinutes} min`} />}</p>
-          <p className="text-[11.5px] text-text-muted">{today.repliedToday} replied today</p>
+          <p className={`mt-1 text-2xl font-bold leading-tight tracking-[-0.045em] tabular-nums ${slow ? 'text-hot' : ''}`}>{today.medianReplyMinutes === null ? 'None yet' : <RollingNumber value={`${today.medianReplyMinutes} min`} />}</p>
+          <p className="text-xs text-text-muted">{today.repliedToday} replied today</p>
         </div>
         <Bars values={hours} highlight={2} label="Replies per hour, last 8 hours" />
       </div>

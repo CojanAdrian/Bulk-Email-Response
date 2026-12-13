@@ -17,7 +17,8 @@ const INQUIRY_JOIN_FIELDS = `
     l.extra_stops AS matched_load_extra_stops, l.custom_reply_body AS matched_load_custom_reply_body,
     l.commodity AS matched_load_commodity, l.temperature AS matched_load_temperature, l.customer AS matched_load_customer,
     l.max_pay AS matched_load_max_pay, l.total_charge AS matched_load_total_charge, l.salesperson AS matched_load_salesperson,
-    l.distance AS matched_load_distance, l.hold_reason AS matched_load_hold_reason, l.load_type AS matched_load_load_type,
+    l.distance AS matched_load_distance, l.status AS matched_load_status,
+    l.origin_lat AS matched_load_origin_lat, l.origin_lng AS matched_load_origin_lng, l.hold_reason AS matched_load_hold_reason, l.load_type AS matched_load_load_type,
     ai.load_id AS ai_load_id, ai.mc AS ai_mc, ai.offer AS ai_offer, ai.truck AS ai_truck, ai.empty_at AS ai_empty_at,
     ai.question AS ai_question, ai.draft AS ai_draft, ai.kind AS ai_kind`;
 

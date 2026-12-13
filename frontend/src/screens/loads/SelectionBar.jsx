@@ -9,13 +9,13 @@ function SelectionBar({ count, total, busy, confirmingDelete, onToggleAll, onSta
   const none = count === 0;
   const all = total > 0 && count === total;
   return (
-    <div role="toolbar" aria-label="Selected loads" className="mx-3 mt-3 rounded-[20px] bg-white/[0.06] p-3 motion-safe:animate-[rise-in_500ms_var(--spring)_both]">
+    <div role="toolbar" aria-label="Selected loads" className="mx-3 mt-3 rounded-panel bg-white/[0.06] p-3 motion-safe:animate-[rise-in_500ms_var(--spring)_both]">
       <div className="flex items-center gap-2.5">
         <SelectionCircle selected={all} onToggle={onToggleAll} ariaLabel={all ? 'Clear selection' : 'Select all'} />
-        <button type="button" onClick={onToggleAll} className="text-[13px] font-semibold text-text">
+        <button type="button" onClick={onToggleAll} className="text-sm font-semibold text-text">
           {none ? 'Select all' : `${count} of ${total} selected`}
         </button>
-        <span className="hidden text-[11.5px] text-text-muted sm:inline">Shift-click for a range</span>
+        <span className="hidden text-xs text-text-muted sm:inline">Shift-click for a range</span>
         <button type="button" onClick={onDone} className="ml-auto rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-ink">
           Done
         </button>

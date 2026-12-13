@@ -16,7 +16,7 @@ function ToastViewport({ toasts, onDismiss }) {
             key={toast.id}
             role="status"
             {...preset.popIn}
-            className="mat pointer-events-auto flex items-center gap-3 rounded-full px-5 py-3 text-[13px] text-text"
+            className="mat pointer-events-auto flex items-center gap-3 rounded-full px-5 py-3 text-sm text-text"
           >
             <button
               type="button"

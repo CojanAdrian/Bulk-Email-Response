@@ -6,7 +6,9 @@ import { listCustomers } from '../api/customers';
 import { formatMoney } from '../lib/formatMoney';
 import { useDirectoryCheck } from '../lib/carrierCheck';
 import { CarrierBadge } from '../screens/inquiries/CarrierCheck';
-import { askAnything } from '../api/assist';
+import { askAnything, planLoadEdits } from '../api/assist';
+import LoadEditPlan from './LoadEditPlan';
+import Loading from '../ui/Loading';
 import { useAiAvailable } from '../screens/inquiries/AiRead';
 
 // Things to do, found by typing part of their name. `screen` commands run
@@ -92,7 +94,10 @@ function HighwayBadge({ mc }) {
 
 // Ctrl K: one field over every load, carrier and customer. Arrows move,
 // Enter opens.
-function SearchPalette({ onClose, onGo, onCommand = () => {} }) {
+// Requests that change something read as edits, so that row comes first.
+const EDIT_WORDS = /^(change|set|add|remove|delete|clear|mark|update|hide|show|raise|lower|increase|decrease|put|make|drop|move|give|turn)\b/i;
+
+function SearchPalette({ onClose, onGo, onCommand = () => {}, onNotify }) {
   const [query, setQuery] = useState('');
   const [data, setData] = useState({ loads: [], carriers: [], customers: [] });
   const [ready, setReady] = useState(false);
@@ -118,7 +123,12 @@ function SearchPalette({ onClose, onGo, onCommand = () => {} }) {
   const results = useMemo(() => {
     const found = [...commandHits(query), ...search(data, query)];
     const q = query.trim();
-    if (aiAvailable && q.length > 3) found.push({ kind: 'Ask', key: 'ask', ask: q, title: `Ask AI: “${q}”`, meta: 'From your loads and carriers', side: '' });
+    if (aiAvailable && q.length > 3) {
+      const askRow = { kind: 'Ask', key: 'ask', ask: q, title: `Ask AI: “${q}”`, meta: 'From your loads and carriers', side: '' };
+      const editRow = { kind: 'AI edit', key: 'edit', edit: q, title: `Change loads: “${q}”`, meta: 'Preview first', side: '' };
+      if (EDIT_WORDS.test(q)) found.unshift(editRow, askRow);
+      else found.push(askRow, editRow);
+    }
     return found;
   }, [data, query, aiAvailable]);
 
@@ -129,8 +139,16 @@ function SearchPalette({ onClose, onGo, onCommand = () => {} }) {
       .catch((err) => setAnswer({ question, error: err.message || 'AI did not answer.' }));
   }
 
+  function planEdit(instruction) {
+    setAnswer({ question: instruction, busy: true });
+    planLoadEdits(instruction)
+      .then((plan) => setAnswer({ question: instruction, plan }))
+      .catch((err) => setAnswer({ question: instruction, error: err.message || 'AI did not answer.' }));
+  }
+
   function choose(result) {
     if (result.ask) ask(result.ask);
+    else if (result.edit) planEdit(result.edit);
     else if (result.command) onCommand(result.command);
     else onGo(result.to);
   }
@@ -164,7 +182,7 @@ function SearchPalette({ onClose, onGo, onCommand = () => {} }) {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
         transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-        className="mat fixed inset-x-0 top-[18vh] z-[51] mx-auto w-[min(660px,calc(100vw-24px))] overflow-hidden rounded-[28px] text-text"
+        className="mat fixed inset-x-0 top-[18vh] z-[51] mx-auto w-[min(660px,calc(100vw-24px))] overflow-hidden rounded-sheet text-text"
       >
         <input
           ref={input}
@@ -174,21 +192,26 @@ function SearchPalette({ onClose, onGo, onCommand = () => {} }) {
           aria-label="Search loads, carriers and customers"
           aria-controls="search-results"
           aria-activedescendant={results[selected] ? `search-${results[selected].key}` : undefined}
-          placeholder={aiAvailable ? 'Find, do, or ask anything' : 'Find a load, carrier or customer, or do something'}
+          placeholder={aiAvailable ? 'Find, ask, or change loads ("hide rates on FedEx loads")' : 'Find a load, carrier or customer, or do something'}
           spellCheck="false"
-          className="block w-full !border-0 !bg-transparent px-[26px] py-[22px] text-[26px] font-medium tracking-[-0.03em] !shadow-none outline-none"
+          className="block w-full !border-0 !bg-transparent px-[26px] py-[22px] text-2xl font-medium tracking-[-0.03em] !shadow-none outline-none"
         />
         {answer && (
-          <div role="status" className="border-t border-white/[0.07] px-[26px] py-4 text-[13.5px] leading-relaxed">
+          <div role="status" className="border-t border-white/[0.07] px-[26px] py-4 text-sm leading-relaxed">
             <p className="caps">{answer.question}</p>
             {answer.busy && <p className="mt-1.5 text-text-muted">Thinking…</p>}
             {answer.text && <p className="mt-1.5 select-text whitespace-pre-wrap text-text">{answer.text}</p>}
+            {answer.plan && <LoadEditPlan plan={answer.plan} onNotify={onNotify} onDone={onClose} />}
             {answer.error && <p className="mt-1.5 text-error">{answer.error}</p>}
           </div>
         )}
         <ul id="search-results" role="listbox" aria-label="Results" className="max-h-[50vh] overflow-y-auto border-t border-white/[0.07] p-2 [scrollbar-width:none]">
-          {!ready && <li className="px-4 py-3 text-[13px] text-text-muted">Loading...</li>}
-          {ready && results.length === 0 && <li className="px-4 py-3 text-[13px] text-text-muted">Nothing matches.</li>}
+          {!ready && (
+            <li className="px-4 py-3">
+              <Loading />
+            </li>
+          )}
+          {ready && results.length === 0 && <li className="px-4 py-3 text-sm text-text-muted">Nothing matches.</li>}
           {results.map((result, index) => (
             <li
               key={result.key}
@@ -197,12 +220,12 @@ function SearchPalette({ onClose, onGo, onCommand = () => {} }) {
               aria-selected={index === selected}
               onPointerEnter={() => setSelected(index)}
               onClick={() => choose(result)}
-              className={`flex cursor-pointer items-center gap-3.5 rounded-[16px] px-4 py-[11px] text-[15px] font-medium tracking-[-0.015em] ${index === selected ? 'bg-accent text-black' : ''}`}
+              className={`flex cursor-pointer items-center gap-3.5 rounded-card px-4 py-[11px] text-base font-medium tracking-[-0.015em] ${index === selected ? 'bg-accent text-black' : ''}`}
             >
-              <span className={`w-[64px] shrink-0 text-[11px] font-semibold uppercase tracking-[0.1em] ${index === selected ? 'text-black/50' : 'text-text-muted'}`}>{result.kind}</span>
+              <span className={`w-[64px] shrink-0 text-2xs font-semibold uppercase tracking-[0.1em] ${index === selected ? 'text-black/50' : 'text-text-muted'}`}>{result.kind}</span>
               <span className="min-w-0 flex-1 truncate">{result.title}</span>
               {result.mc && <HighwayBadge mc={result.mc} />}
-              <span className={`shrink-0 text-[12px] tabular-nums ${index === selected ? 'text-black/60' : 'text-text-muted'}`}>{[result.meta, result.side].filter(Boolean).join(' · ')}</span>
+              <span className={`shrink-0 text-xs tabular-nums ${index === selected ? 'text-black/60' : 'text-text-muted'}`}>{[result.meta, result.side].filter(Boolean).join(' · ')}</span>
             </li>
           ))}
         </ul>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import AppShell from '../shell/AppShell';
 import { tabFromPath } from '../shell/routes';
@@ -6,9 +6,12 @@ import { useSettings } from '../shell/SettingsContext';
 import { useHotkeys, focusPageSearch } from '../lib/useHotkeys';
 import LoadsScreen from '../screens/loads/LoadsScreen';
 import InquiriesScreen from '../screens/inquiries/InquiriesScreen';
-import CarriersScreen from '../screens/carriers/CarriersScreen';
-import CustomersScreen from '../screens/customers/CustomersScreen';
-import StatsScreen from '../screens/stats/StatsScreen';
+
+// Opened less often, so loaded only when first opened: the first page load
+// of the app is smaller and faster.
+const CarriersScreen = lazy(() => import('../screens/carriers/CarriersScreen'));
+const CustomersScreen = lazy(() => import('../screens/customers/CustomersScreen'));
+const StatsScreen = lazy(() => import('../screens/stats/StatsScreen'));
 
 // The bare address opens the screen chosen in Settings. Waits for the
 // user's settings, then moves once; the query string (Google sign-in
@@ -65,6 +68,7 @@ function MainToolPage({ username, onLogout }) {
           panel animates itself in. */}
       <main key={tab}>
         {location.pathname !== '/' && (
+        <Suspense fallback={null}>
         <Screen
           tab={tab}
           refreshKey={refreshKey}
@@ -72,6 +76,7 @@ function MainToolPage({ username, onLogout }) {
           onViewMatches={handleViewMatches}
           onClearFocusedLoad={() => setFocusedMatchLoad(null)}
         />
+        </Suspense>
         )}
       </main>
     </AppShell>

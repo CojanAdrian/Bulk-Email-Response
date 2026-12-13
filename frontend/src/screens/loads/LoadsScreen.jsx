@@ -33,19 +33,15 @@ import { useSettings } from '../../shell/SettingsContext';
 import { useBoard } from './useBoard';
 import { SORTS, STATUSES, STATUS_LABELS, countByStatus, hasNoRate, hasStarRegular, lanesFor, visibleLoads } from './boardLogic';
 
-const STATUS_OPTIONS = STATUSES.map((value) => ({
-  value,
-  label: STATUS_LABELS[value],
-}));
 const HEADLINES = {
   active: 'loads to cover',
   booked: 'loads booked',
   covered: 'loads covered',
 };
 const BOARD_BUTTON =
-  'mat flex h-12 items-center justify-center gap-2 rounded-[20px] text-[13.5px] font-semibold text-text transition-[scale,background-color] duration-300 ease-spring hover:scale-[1.03] hover:bg-white/[0.06] active:scale-95';
+  'mat flex h-12 items-center justify-center gap-2 rounded-panel text-sm font-semibold text-text transition-[scale,background-color] duration-300 ease-spring hover:scale-[1.03] hover:bg-white/[0.06] active:scale-95';
 const BOARD_BUTTON_WHITE =
-  'flex h-12 items-center justify-center gap-2 rounded-[20px] bg-accent text-[13.5px] font-semibold text-accent-ink transition-[scale,background-color] duration-300 ease-spring hover:scale-[1.03] active:scale-95';
+  'flex h-12 items-center justify-center gap-2 rounded-panel bg-accent text-sm font-semibold text-accent-ink transition-[scale,background-color] duration-300 ease-spring hover:scale-[1.03] active:scale-95';
 const TOOL = 'rounded-full px-3 py-1.5 text-xs font-medium text-text-muted transition-colors hover:bg-white/10 hover:text-text';
 const CHIP = 'rounded-full px-2.5 py-1 text-xs font-medium transition-colors';
 // Panel widths plus their margins: the map fits itself between these.
@@ -436,7 +432,7 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
         aria-label="Load board"
         // Behind an open load the board cannot be clicked or tabbed into.
         inert={openLoad ? '' : undefined}
-        className={`mat relative mx-3 mb-3 mt-2 flex min-h-[70vh] origin-[50%_55%] flex-col overflow-hidden rounded-[30px] transition-[scale,filter] duration-700 ease-soft motion-safe:animate-[rise-in_1.1s_var(--spring)_both] md:fixed md:bottom-[164px] md:left-9 md:top-[84px] md:z-10 md:m-0 md:min-h-0 md:w-[540px] ${
+        className={`mat relative mx-3 mb-3 mt-2 flex min-h-[70vh] origin-[50%_55%] flex-col overflow-hidden rounded-sheet transition-[scale,filter] duration-700 ease-soft motion-safe:animate-[rise-in_1.1s_var(--spring)_both] md:fixed md:bottom-[164px] md:left-9 md:top-[84px] md:z-10 md:m-0 md:min-h-0 md:w-[540px] ${
           openLoad ? 'scale-95 brightness-[0.45]' : ''
         }`}
       >
@@ -446,7 +442,7 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
           </p>
           <div className="pb-1">
             <p className="caps">Live board</p>
-            <h1 className="mt-0.5 text-[17px] font-semibold tracking-[-0.02em]">
+            <h1 className="mt-0.5 text-lg font-semibold tracking-[-0.02em]">
               <span className="sr-only">{counts[tab]} </span>
               {HEADLINES[tab]}
             </h1>
@@ -456,7 +452,7 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
             onClick={() => setAdding(true)}
             aria-label="Add load"
             title="Add load (N)"
-            className="mb-1 ml-auto grid h-10 w-10 place-items-center rounded-full bg-accent text-[22px] font-light text-accent-ink transition-[scale,rotate] duration-500 ease-spring hover:rotate-90 hover:scale-110"
+            className="mb-1 ml-auto grid h-10 w-10 place-items-center rounded-full bg-accent text-xl font-light text-accent-ink transition-[scale,rotate] duration-500 ease-spring hover:rotate-90 hover:scale-110"
           >
             +
           </button>
@@ -474,8 +470,8 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
                   setTab(status);
                   selection.exit();
                 }}
-                className={`-mb-px border-b-[1.5px] pb-3 text-[13px] font-medium transition-colors ${
-                  tab === status ? 'border-text text-text' : 'border-transparent text-text/30 hover:text-text-muted'
+                className={`-mb-px border-b-[1.5px] pb-3 text-sm font-medium transition-colors ${
+                  tab === status ? 'border-text text-text' : 'border-transparent text-text/45 hover:text-text-muted'
                 }`}
               >
                 {STATUS_LABELS[status]}
@@ -535,7 +531,7 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
                 placeholder="Search load #, city, state, customer"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                className="w-full rounded-full border py-2 pl-9 pr-3 text-[13px] text-text"
+                className="w-full rounded-full border py-2 pl-9 pr-3 text-sm text-text"
               />
             </label>
             <Select ariaLabel="Sort loads" value={sort} onChange={setSort} options={SORTS} size="sm" className="shrink-0" />
@@ -592,7 +588,7 @@ function LoadsScreen({ refreshKey, onViewMatches }) {
         <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3.5 pt-2 [scrollbar-width:none]" onPointerLeave={() => setCurrentId(null)}>
           {board.status === 'loading' && (
             <div className="px-2 pt-2">
-              <Skeleton count={5} height="3.6rem" className="rounded-[18px]" />
+              <Skeleton count={5} height="3.6rem" className="rounded-panel" />
             </div>
           )}
           {board.status === 'error' && (

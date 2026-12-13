@@ -7,7 +7,7 @@ function Fact({ label, children, tone = '' }) {
   return (
     <div className="min-w-0">
       <dt className="caps">{label}</dt>
-      <dd className={`mt-1 truncate text-[14px] font-semibold tabular-nums tracking-[-0.015em] ${tone || 'text-text'}`}>{children}</dd>
+      <dd className={`mt-1 truncate text-sm font-semibold tabular-nums tracking-[-0.015em] ${tone || 'text-text'}`}>{children}</dd>
     </div>
   );
 }
@@ -61,7 +61,7 @@ function InquiryLoadFacts({ inquiry, offer = null }) {
         {inquiry.matched_load_temperature && <Fact label="Temp">{inquiry.matched_load_temperature}</Fact>}
       </dl>
 
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[14px] bg-white/[0.045] px-3 py-2.5 sm:grid-cols-3">
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-card bg-white/[0.045] px-3 py-2.5 sm:grid-cols-3">
         <Fact label="Target">{target ? formatMoney(target) : '—'}</Fact>
         <Fact label="Max pay">{max ? formatMoney(max) : '—'}</Fact>
         <Fact label="Customer pays">{charge ? formatMoney(charge) : '—'}</Fact>
@@ -77,23 +77,23 @@ function InquiryLoadFacts({ inquiry, offer = null }) {
           </Fact>
         )}
       </dl>
-      {theirs && max && theirs > max && <p className="mt-1.5 text-[12px] text-hot">Their offer is over your max pay.</p>}
+      {theirs && max && theirs > max && <p className="mt-1.5 text-xs text-hot">Their offer is over your max pay.</p>}
 
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5">
         {inquiry.matched_load_customer && <Fact label="Customer">{inquiry.matched_load_customer}</Fact>}
         {inquiry.matched_load_salesperson && <Fact label="Sales">{inquiry.matched_load_salesperson}</Fact>}
       </dl>
-      {inquiry.matched_load_hold_reason && <p className="mt-2 rounded-lg bg-hot/10 px-2.5 py-1.5 text-[12px] text-hot">On hold: {inquiry.matched_load_hold_reason}</p>}
+      {inquiry.matched_load_hold_reason && <p className="mt-2 rounded-lg bg-hot/10 px-2.5 py-1.5 text-xs text-hot">On hold: {inquiry.matched_load_hold_reason}</p>}
       {inquiry.matched_load_comment && (
         <div className="mt-2.5">
           <p className="caps">Planning comment</p>
-          <p className="mt-1 select-text whitespace-pre-wrap text-[12.5px] leading-normal text-text">{inquiry.matched_load_comment}</p>
+          <p className="mt-1 select-text whitespace-pre-wrap text-sm leading-normal text-text">{inquiry.matched_load_comment}</p>
         </div>
       )}
       {proven && proven.length > 0 && (
         <div className="mt-2.5">
           <p className="caps !text-gold">Ran this lane for you</p>
-          <ul className="mt-1 flex flex-wrap gap-1.5 text-[12px]">
+          <ul className="mt-1 flex flex-wrap gap-1.5 text-xs">
             {proven.slice(0, 6).map((regular) => (
               <li key={regular.carrierId} className="rounded-full bg-white/[0.07] px-2.5 py-0.5 text-text">
                 {regular.starred ? '★ ' : ''}

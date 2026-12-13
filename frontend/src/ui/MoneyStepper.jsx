@@ -49,7 +49,7 @@ function MoneyStepper({ id, value, onChange, ariaLabel, placeholder = '', classN
 
   const shown = money(value);
   const button =
-    'grid h-8 w-8 shrink-0 select-none place-items-center rounded-full bg-control text-[15px] font-semibold text-text transition-[background-color,scale] duration-300 ease-spring hover:bg-control-hover active:scale-90';
+    'grid h-8 w-8 shrink-0 select-none place-items-center rounded-full bg-control text-base font-semibold text-text transition-[background-color,scale] duration-300 ease-spring hover:bg-control-hover active:scale-90';
 
   return (
     <div className={`flex items-center gap-1.5 rounded-xl border border-field-border bg-field px-1.5 py-1 focus-within:border-focus ${className}`}>
@@ -85,12 +85,12 @@ function MoneyStepper({ id, value, onChange, ariaLabel, placeholder = '', classN
               bump(event.key === 'ArrowUp' ? 1 : -1, event.shiftKey ? BIG_STEP : STEP);
             }
           }}
-          className={`w-full !border-0 !bg-transparent px-1 py-1 text-center text-[15px] font-semibold tabular-nums !shadow-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
+          className={`w-full !border-0 !bg-transparent px-1 py-1 text-center text-base font-semibold tabular-nums !shadow-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
             typing || !shown ? 'text-text' : 'text-transparent caret-transparent'
           }`}
         />
         {!typing && shown && (
-          <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center text-[15px] font-semibold tracking-[-0.02em] text-text">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center text-base font-semibold tracking-[-0.02em] text-text">
             <RollingNumber value={shown} />
           </span>
         )}

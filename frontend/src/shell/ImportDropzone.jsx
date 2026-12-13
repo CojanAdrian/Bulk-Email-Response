@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { importLoads, looksLikeCsv } from '../lib/importLoads';
+import { isTypingTarget } from '../lib/useHotkeys';
 
-function isTypingTarget(element) {
-  if (!element || !element.tagName) return false;
-  return element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.isContentEditable;
-}
 
 function carriesFiles(event) {
   return Array.from(event.dataTransfer?.types || []).includes('Files');
@@ -13,18 +10,18 @@ function carriesFiles(event) {
 // Lets a McLeod CSV be imported from anywhere in the app: drag a file over
 // the window and drop it, or paste a copied file or copied CSV text.
 // A drop or paste that something else already handled is left alone.
-function ImportDropzone({ onImported, onError }) {
+function ImportDropzone({ onImported, onError, onStage }) {
   const [dragging, setDragging] = useState(false);
   // Read through a ref so the window listeners attach once and a re-render
   // in the middle of a drag never resets the drag state.
-  const callbacks = useRef({ onImported, onError });
-  callbacks.current = { onImported, onError };
+  const callbacks = useRef({ onImported, onError, onStage });
+  callbacks.current = { onImported, onError, onStage };
 
   useEffect(() => {
     let depth = 0;
 
     function run(input, name) {
-      importLoads(input)
+      importLoads(input, { onStage: (...args) => callbacks.current.onStage?.(...args) })
         .then((result) => callbacks.current.onImported?.(result, name))
         .catch((err) => callbacks.current.onError?.(err.message));
     }
@@ -96,7 +93,7 @@ function ImportDropzone({ onImported, onError }) {
           dragging ? 'scale-100' : 'scale-75'
         }`}
       />
-      <p className="text-[34px] font-bold tracking-[-0.045em] text-text">Drop to build your board</p>
+      <p className="text-4xl font-bold tracking-[-0.045em] text-text">Drop to build your board</p>
       <p className="mt-2 text-sm text-text-muted">McLeod CSV export. New loads are added, existing ones updated.</p>
     </div>
   );

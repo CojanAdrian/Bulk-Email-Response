@@ -22,9 +22,21 @@ const STATUS_TONE = {
 function InquiryRow({ inquiry, showStatus, current, selecting, selected, busy = false, canSend = false, onOpen, onHover, onToggleSelect, onSend, onReject }) {
   const lane = inquiry.matched_load_origin_city && inquiry.matched_load_dest_city ? `${inquiry.matched_load_origin_city} → ${inquiry.matched_load_dest_city}` : null;
   const multiStop = detectMultiStop(inquiryLoad(inquiry));
-  const stopTone = multiStopTagVariant(inquiryLoad(inquiry)) === 'error' ? 'bg-hot/15 text-hot' : 'bg-white text-black';
+  const stopTone = multiStopTagVariant(inquiryLoad(inquiry)) === 'error' ? 'bg-hot/15 text-hot' : 'pill-light';
   const waiting = inquiry.reply_status === 'pending_review';
   const check = useCarrierCheck(inquiry);
+  // At most two tags, the ones that need you first. One colour per
+  // meaning: orange needs a look, accent is AI, grey is information.
+  const notInquiry = notInquiryLabel(inquiry);
+  const tags = [
+    inquiry.ref_mismatch && { label: 'Different load?', tone: 'bg-hot/15 text-hot' },
+    multiStop && stopTone.includes('hot') && { label: multiStop, tone: stopTone },
+    aiMatched(inquiry) && { label: 'AI match', tone: 'bg-accent/15 text-accent' },
+    notInquiry && { label: notInquiry, tone: 'bg-white/[0.08] text-text-muted' },
+    multiStop && !stopTone.includes('hot') && { label: multiStop, tone: 'bg-white/[0.08] text-text' },
+  ]
+    .filter(Boolean)
+    .slice(0, 2);
 
   function activate() {
     if (selecting) onToggleSelect(inquiry.id);
@@ -46,7 +58,7 @@ function InquiryRow({ inquiry, showStatus, current, selecting, selected, busy = 
             activate();
           }
         }}
-        className={`relative grid cursor-pointer grid-cols-[auto_1fr_auto] items-start gap-x-3 rounded-[18px] px-[18px] py-[13px] outline-none transition-colors duration-200 hover:bg-white/[0.065] focus-visible:bg-white/[0.065] ${
+        className={`relative grid cursor-pointer grid-cols-[auto_1fr_auto] items-start gap-x-3 rounded-panel px-[18px] py-[13px] outline-none transition-colors duration-200 hover:bg-white/[0.065] focus-visible:bg-white/[0.065] ${
           current || selected ? 'bg-white/[0.065]' : ''
         }`}
       >
@@ -56,11 +68,11 @@ function InquiryRow({ inquiry, showStatus, current, selecting, selected, busy = 
         </span>
         <div className="min-w-0">
           <p className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-[15px] font-semibold tracking-[-0.02em] text-text">{senderName(inquiry.from_address)}</span>
+            <span className="truncate text-base font-semibold tracking-[-0.02em] text-text">{senderName(inquiry.from_address)}</span>
             <CarrierBadge check={check} />
           </p>
-          <p className="mt-0.5 truncate text-[13px] text-text-muted">{inquiry.subject || 'No subject'}</p>
-          <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-text-muted">
+          <p className="mt-0.5 truncate text-sm text-text-muted">{inquiry.subject || 'No subject'}</p>
+          <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-text-muted">
             {inquiry.matched_load_id ? (
               <span className="truncate">
                 <span className="text-text">{inquiry.matched_load_load_number}</span>
@@ -69,15 +81,16 @@ function InquiryRow({ inquiry, showStatus, current, selecting, selected, busy = 
             ) : notInquiryLabel(inquiry) ? null : (
               <span className="text-hot">No load matched</span>
             )}
-            {aiMatched(inquiry) && <span className="rounded-full bg-accent/15 px-2 py-px font-semibold text-accent">AI match</span>}
-            {notInquiryLabel(inquiry) && <span className="rounded-full bg-white/[0.08] px-2 py-px font-medium text-text-muted">{notInquiryLabel(inquiry)}</span>}
-            {Boolean(inquiry.ref_mismatch) && <span className="rounded-full bg-hot/15 px-2 py-px font-medium text-hot">Different load?</span>}
-            {multiStop && <span className={`rounded-full px-2 py-px font-bold tracking-[0.02em] ${stopTone}`}>{multiStop}</span>}
+            {tags.map((tag) => (
+              <span key={tag.label} className={`rounded-full px-2 py-px font-semibold ${tag.tone}`}>
+                {tag.label}
+              </span>
+            ))}
           </div>
         </div>
         <div className="flex flex-col items-end gap-1.5 text-right">
-          <RelativeTime value={inquiry.received_at} className="text-[11.5px] font-medium" />
-          {showStatus && <span className={`rounded-full px-2 py-px text-[11px] font-semibold ${STATUS_TONE[inquiry.reply_status] || STATUS_TONE.none}`}>{STATUS_LABELS[inquiry.reply_status] || inquiry.reply_status}</span>}
+          <RelativeTime value={inquiry.received_at} className="text-xs font-medium" />
+          {showStatus && <span className={`rounded-full px-2 py-px text-2xs font-semibold ${STATUS_TONE[inquiry.reply_status] || STATUS_TONE.none}`}>{STATUS_LABELS[inquiry.reply_status] || inquiry.reply_status}</span>}
           {waiting && !selecting && onSend && (
             <span className="mt-1 flex gap-1.5" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
               <button
@@ -85,7 +98,7 @@ function InquiryRow({ inquiry, showStatus, current, selecting, selected, busy = 
                 onClick={() => onReject(inquiry)}
                 disabled={busy}
                 aria-label={`Reject the inquiry from ${senderName(inquiry.from_address)}`}
-                className="rounded-full px-2.5 py-1 text-[11.5px] font-semibold text-text-muted transition-colors hover:bg-error-bg hover:text-error disabled:opacity-50"
+                className="rounded-full px-2.5 py-1 text-xs font-semibold text-text-muted transition-colors hover:bg-error-bg hover:text-error disabled:opacity-50"
               >
                 Reject
               </button>
@@ -95,7 +108,7 @@ function InquiryRow({ inquiry, showStatus, current, selecting, selected, busy = 
                 disabled={busy || !canSend}
                 title={canSend ? 'Send the reply written from the load' : 'No reply written yet. Open it to write one.'}
                 aria-label={`Send the reply to ${senderName(inquiry.from_address)}`}
-                className="rounded-full bg-white px-3 py-1 text-[11.5px] font-bold text-black transition-[transform,opacity] hover:scale-[1.04] disabled:opacity-40 disabled:hover:scale-100"
+                className="rounded-full pill-light px-3 py-1 text-xs font-bold transition-[transform,opacity] hover:scale-[1.04] disabled:opacity-40 disabled:hover:scale-100"
               >
                 {busy ? 'Sending…' : 'Send'}
               </button>

@@ -902,7 +902,7 @@ describe('loads routes', () => {
     });
 
     test('a booked load with no logged carrier history still shows up, with rate/gp blank and the date falling back to updated_at', async () => {
-      const [load] = await pool.query(
+      await pool.query(
         "INSERT INTO loads (load_number, origin_city, dest_city, user_id, status) VALUES ('L1004', 'Dallas', 'Chicago', ?, 'booked')",
         [userId]
       );

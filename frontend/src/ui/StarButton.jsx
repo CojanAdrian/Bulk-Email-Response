@@ -24,7 +24,7 @@ function StarButton({ starred, onToggle, name, size = 'md', disabled = false }) 
         onToggle(!starred);
       }}
       className={`grid ${box} shrink-0 place-items-center rounded-full transition-colors duration-200 disabled:opacity-50 ${
-        starred ? 'bg-gold/15 text-gold hover:bg-gold/25' : 'text-text/30 hover:bg-white/10 hover:text-text'
+        starred ? 'bg-gold/15 text-gold hover:bg-gold/25' : 'text-text/45 hover:bg-white/10 hover:text-text'
       }`}
     >
       <motion.span key={String(starred)} initial={starred ? { scale: 0.4, rotate: -30 } : false} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 520, damping: 14 }} className="grid">

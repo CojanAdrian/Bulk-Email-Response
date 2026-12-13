@@ -48,7 +48,7 @@ function LoadInsights({ loadId, version }) {
     };
   }, [loadId, version]);
 
-  if (failed) return <p className="mt-4 text-[12.5px] text-text-muted">Rate memory and history could not load.</p>;
+  if (failed) return <p className="mt-4 text-sm text-text-muted">Rate memory and history could not load.</p>;
   if (!data) return null;
   const { rateMemory, events } = data;
   const shown = showAll ? events : events.slice(0, 4);
@@ -59,26 +59,26 @@ function LoadInsights({ loadId, version }) {
         <p className="caps">Paid on this lane before</p>
         {rateMemory ? (
           <>
-            <p className="mt-1.5 text-[17px] font-semibold tabular-nums tracking-[-0.02em] text-text">
+            <p className="mt-1.5 text-lg font-semibold tabular-nums tracking-[-0.02em] text-text">
               {formatMoney(rateMemory.last)}
-              <span className="ml-2 text-[12px] font-normal tracking-normal text-text-muted">last, {rateMemory.lastDay}</span>
+              <span className="ml-2 text-xs font-normal tracking-normal text-text-muted">last, {rateMemory.lastDay}</span>
             </p>
-            <p className="mt-1 text-[12.5px] tabular-nums text-text-muted">
+            <p className="mt-1 text-sm tabular-nums text-text-muted">
               {formatMoney(rateMemory.low)} – {formatMoney(rateMemory.high)} over {rateMemory.runs} run{rateMemory.runs === 1 ? '' : 's'}
               {rateMemory.scope === 'states' ? ' (same states)' : ''}
               {rateMemory.lastCarrier ? ` · last ${rateMemory.lastCarrier}` : ''}
             </p>
           </>
         ) : (
-          <p className="mt-1.5 text-[12.5px] text-text-muted">Nothing booked on this lane yet.</p>
+          <p className="mt-1.5 text-sm text-text-muted">Nothing booked on this lane yet.</p>
         )}
       </div>
       <div>
         <p className="caps">History</p>
         {events.length === 0 ? (
-          <p className="mt-1.5 text-[12.5px] text-text-muted">Nothing recorded yet.</p>
+          <p className="mt-1.5 text-sm text-text-muted">Nothing recorded yet.</p>
         ) : (
-          <ol className="mt-1.5 space-y-1 text-[12.5px]">
+          <ol className="mt-1.5 space-y-1 text-sm">
             {shown.map((event, index) => (
               <li key={`${event.at}-${index}`} className="flex gap-2">
                 <span className="w-[86px] shrink-0 tabular-nums text-text-muted">{when(event.at)}</span>

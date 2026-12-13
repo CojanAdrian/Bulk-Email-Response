@@ -14,6 +14,7 @@ import CityStateAutocomplete from './CityStateAutocomplete';
 import StateSelect from './StateSelect';
 import UnsavedChangesBar from './UnsavedChangesBar';
 import PrimaryButton from './PrimaryButton';
+import Loading from '../ui/Loading';
 import SecondaryButton from './SecondaryButton';
 
 function blankToNull(value) {
@@ -235,7 +236,7 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
   return (
     <AnimatePresence>
       <BottomSheet onClose={handleRequestClose}>
-        <h2 className="mb-5 text-[28px] font-bold leading-none tracking-[-0.045em] text-text">{isEditing ? `Edit ${carrier.company_name}` : 'Add a carrier'}</h2>
+        <h2 className="mb-5 text-3xl font-bold leading-none tracking-[-0.045em] text-text">{isEditing ? `Edit ${carrier.company_name}` : 'Add a carrier'}</h2>
 
         <div className="mb-4 grid grid-cols-2 gap-3">
           <div className="col-span-2">
@@ -246,7 +247,7 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
               id="carrier-company"
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+              className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
             />
           </div>
           <div>
@@ -257,7 +258,7 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
               id="carrier-mc"
               value={mcNumber}
               onChange={(e) => setMcNumber(e.target.value)}
-              className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+              className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
             />
           </div>
           <div>
@@ -268,7 +269,7 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
               id="carrier-dispatcher-phone"
               value={dispatcherPhone}
               onChange={(e) => setDispatcherPhone(e.target.value)}
-              className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+              className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
             />
           </div>
           <div>
@@ -280,7 +281,7 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
               type="email"
               value={dispatcherEmail}
               onChange={(e) => setDispatcherEmail(e.target.value)}
-              className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+              className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
             />
           </div>
           <div className="col-span-2">
@@ -291,7 +292,7 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
               id="carrier-dispatcher-name"
               value={dispatcherName}
               onChange={(e) => setDispatcherName(e.target.value)}
-              className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+              className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
             />
           </div>
         </div>
@@ -324,7 +325,7 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
             value={equipmentNotes}
             onChange={(e) => setEquipmentNotes(e.target.value)}
             rows={2}
-            className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+            className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
           />
         </div>
 
@@ -336,7 +337,7 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
             id="carrier-operating-states"
             value={operatingStatesText}
             onChange={(e) => setOperatingStatesText(e.target.value)}
-            className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+            className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
           />
         </div>
 
@@ -349,7 +350,7 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
             value={operatingNotes}
             onChange={(e) => setOperatingNotes(e.target.value)}
             rows={2}
-            className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+            className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
           />
         </div>
 
@@ -362,7 +363,7 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             rows={2}
-            className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+            className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
           />
         </div>
 
@@ -377,13 +378,13 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
               )}
             </div>
 
-            {historyStatus === 'loading' && <p className="text-sm text-text-muted">Loading...</p>}
+            {historyStatus === 'loading' && <Loading />}
             {historyStatus === 'ready' && history.length === 0 && !addingHistory && (
               <p className="text-sm text-text-muted">No lanes logged yet.</p>
             )}
             <ul className="space-y-2">
               {history.map((entry) => (
-                <li key={entry.id} className="flex items-center justify-between rounded-[14px] bg-white/[0.06] px-3.5 py-2.5 text-[13px]">
+                <li key={entry.id} className="flex items-center justify-between rounded-card bg-white/[0.06] px-3.5 py-2.5 text-sm">
                   <span className="text-text">
                     {entry.origin_city}, {entry.origin_state} → {entry.dest_city}, {entry.dest_state}
                     {entry.rate ? ` — $${Number(entry.rate).toLocaleString()}` : ''}
@@ -401,14 +402,14 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
             </ul>
 
             {addingHistory && (
-              <div className="mt-3 rounded-[18px] bg-white/[0.05] p-4">
+              <div className="mt-3 rounded-panel bg-white/[0.05] p-4">
                 {historyError && (
                   <p role="alert" className="mb-2 text-xs text-error">
                     {historyError}
                   </p>
                 )}
                 <div className="mb-2">
-                  <label className="caps mb-1 block !text-[9.5px]" htmlFor="lane-load-number">
+                  <label className="caps mb-1 block !text-2xs" htmlFor="lane-load-number">
                     Load # (optional — autofills the lane below)
                   </label>
                   <input
@@ -421,10 +422,10 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
                       setLoadLookupStatus('idle');
                     }}
                     onBlur={handleLoadNumberBlur}
-                    className="w-full rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+                    className="w-full rounded-xl border px-3 py-2 text-sm text-text transition-colors"
                   />
                   {loadLookupStatus === 'checking' && (
-                    <p className="mt-1 text-xs text-text-muted">Checking load {historyDraft.load_number.trim()}...</p>
+                    <Loading className="mt-1 !text-xs">Checking load {historyDraft.load_number.trim()}</Loading>
                   )}
                   {loadLookupStatus === 'found' && (
                     <p className="mt-1 text-xs font-medium text-success">Load found — lane details filled in below.</p>
@@ -441,14 +442,14 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
                     value={historyDraft.origin_city}
                     onChange={(e) => setHistoryDraft((prev) => ({ ...prev, origin_city: e.target.value }))}
                     onPlaceSelected={({ city, state }) => setHistoryDraft((prev) => ({ ...prev, origin_city: city, origin_state: state }))}
-                    className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+                    className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
                   />
                   <StateSelect
                     id="lane-origin-state"
                     ariaLabel="Origin state"
                     value={historyDraft.origin_state}
                     onChange={(state) => setHistoryDraft((prev) => ({ ...prev, origin_state: state }))}
-                    className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+                    className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
                   />
                   <CityStateAutocomplete
                     id="lane-dest-city"
@@ -457,56 +458,56 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
                     value={historyDraft.dest_city}
                     onChange={(e) => setHistoryDraft((prev) => ({ ...prev, dest_city: e.target.value }))}
                     onPlaceSelected={({ city, state }) => setHistoryDraft((prev) => ({ ...prev, dest_city: city, dest_state: state }))}
-                    className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+                    className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
                   />
                   <StateSelect
                     id="lane-dest-state"
                     ariaLabel="Destination state"
                     value={historyDraft.dest_state}
                     onChange={(state) => setHistoryDraft((prev) => ({ ...prev, dest_state: state }))}
-                    className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+                    className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
                   />
                   <input
                     aria-label="Rate"
                     placeholder="Rate"
                     value={historyDraft.rate}
                     onChange={(e) => setHistoryDraft((prev) => ({ ...prev, rate: e.target.value }))}
-                    className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+                    className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
                   />
                   <input
                     aria-label="Gross profit"
                     placeholder="GP"
                     value={historyDraft.gp}
                     onChange={(e) => setHistoryDraft((prev) => ({ ...prev, gp: e.target.value }))}
-                    className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+                    className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
                   />
                   <input
                     aria-label="Date"
                     type="date"
                     value={historyDraft.ran_at}
                     onChange={(e) => setHistoryDraft((prev) => ({ ...prev, ran_at: e.target.value }))}
-                    className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+                    className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
                   />
                   <input
                     aria-label="Customer"
                     placeholder="Customer (optional)"
                     value={historyDraft.customer}
                     onChange={(e) => setHistoryDraft((prev) => ({ ...prev, customer: e.target.value }))}
-                    className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+                    className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
                   />
                   <input
                     aria-label="Driver name"
                     placeholder="Driver name (optional)"
                     value={historyDraft.driver_name}
                     onChange={(e) => setHistoryDraft((prev) => ({ ...prev, driver_name: e.target.value }))}
-                    className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+                    className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
                   />
                   <input
                     aria-label="Driver phone"
                     placeholder="Driver phone (optional)"
                     value={historyDraft.driver_phone}
                     onChange={(e) => setHistoryDraft((prev) => ({ ...prev, driver_phone: e.target.value }))}
-                    className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+                    className="rounded-xl border px-3 py-2 text-sm text-text transition-colors"
                   />
                 </div>
                 <textarea
@@ -515,7 +516,7 @@ function CarrierSheet({ carrier, onClose, onSaved }) {
                   value={historyDraft.comment}
                   onChange={(e) => setHistoryDraft((prev) => ({ ...prev, comment: e.target.value }))}
                   rows={2}
-                  className="mb-2 w-full rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
+                  className="mb-2 w-full rounded-xl border px-3 py-2 text-sm text-text transition-colors"
                 />
                 <div className="flex justify-end gap-2">
                   <SecondaryButton

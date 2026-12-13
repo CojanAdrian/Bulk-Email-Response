@@ -33,8 +33,36 @@ export function bulkUpdateLoadStatus(ids, status) {
   return post('/api/loads/bulk-status', { ids, status });
 }
 
-export function uploadLoads(loads) {
-  return post('/api/loads/upload', { loads }, { timeoutMs: 60000 });
+// Loads per request; the server accepts up to 200.
+export const UPLOAD_CHUNK = 150;
+
+// Uploads any number of loads in parts of UPLOAD_CHUNK, one after another.
+// onProgress(saved, total) after each part. Resolves with the totals.
+export async function uploadLoads(loads, { onProgress } = {}) {
+  let inserted = 0;
+  let updated = 0;
+  for (let start = 0; start < loads.length; start += UPLOAD_CHUNK) {
+    const part = loads.slice(start, start + UPLOAD_CHUNK);
+    const more = start + UPLOAD_CHUNK < loads.length;
+    let result;
+    try {
+      result = await post('/api/loads/upload', { loads: part, more }, { timeoutMs: 90000 });
+    } catch (err) {
+      const saved = inserted + updated;
+      err.message = saved ? `${err.message} ${saved} of ${loads.length} loads were saved before this.` : err.message;
+      err.saved = saved;
+      throw err;
+    }
+    inserted += result.inserted || 0;
+    updated += result.updated || 0;
+    onProgress?.(Math.min(start + UPLOAD_CHUNK, loads.length), loads.length);
+  }
+  return { inserted, updated };
+}
+
+// Your active loads that a full upload did not include.
+export function missingFromUpload(loadNumbers) {
+  return post('/api/loads/missing-from-upload', { load_numbers: loadNumbers }, { timeoutMs: 30000 });
 }
 
 export function createLoad(data) {

@@ -69,22 +69,22 @@ export function RemindersSheet({ items, onClose, onChanged, onOpenLoad }) {
         initial={{ opacity: 0, scale: 0.94, y: -8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
-        className="mat fixed inset-x-0 top-[16vh] z-[51] mx-auto w-[min(520px,calc(100vw-24px))] rounded-[28px] px-6 pb-5 pt-6 text-text"
+        className="mat fixed inset-x-0 top-[16vh] z-[51] mx-auto w-[min(520px,calc(100vw-24px))] rounded-sheet px-6 pb-5 pt-6 text-text"
         onKeyDown={(event) => event.key === 'Escape' && onClose()}
       >
         <CloseButton onClose={onClose} />
-        <h2 className="text-[22px] font-bold tracking-[-0.04em]">Reminders</h2>
+        <h2 className="text-xl font-bold tracking-[-0.04em]">Reminders</h2>
         {items.length === 0 ? (
-          <p className="mt-3 text-[13px] text-text-muted">Nothing to follow up. Open a load and press R to set one.</p>
+          <p className="mt-3 text-sm text-text-muted">Nothing to follow up. Open a load and press R to set one.</p>
         ) : (
           <ul className="mt-3 space-y-1.5">
             {items.map((item) => {
               const late = new Date(item.due_at).getTime() <= Date.now();
               return (
-                <li key={item.id} className="flex items-center gap-3 rounded-[16px] bg-white/[0.05] px-3.5 py-2.5 text-[13px]">
+                <li key={item.id} className="flex items-center gap-3 rounded-card bg-white/[0.05] px-3.5 py-2.5 text-sm">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{item.note}</p>
-                    <p className={`text-[11.5px] ${late ? 'text-hot' : 'text-text-muted'}`}>
+                    <p className={`text-xs ${late ? 'text-hot' : 'text-text-muted'}`}>
                       {dueText(item.due_at)}
                       {item.load_number && (
                         <>

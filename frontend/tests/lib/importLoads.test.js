@@ -38,8 +38,8 @@ describe('importLoads', () => {
     loadsApi.uploadLoads.mockResolvedValue({ inserted: 1, updated: 0 });
     const onStage = vi.fn();
     const result = await importLoads(CSV, { onStage });
-    expect(result).toEqual({ inserted: 1, updated: 0 });
-    expect(loadsApi.uploadLoads).toHaveBeenCalledWith([expect.objectContaining({ load_number: '0078033' })]);
+    expect(result).toEqual({ inserted: 1, updated: 0, total: 1, missing: [] });
+    expect(loadsApi.uploadLoads).toHaveBeenCalledWith([expect.objectContaining({ load_number: '0078033' })], expect.anything());
     expect(onStage.mock.calls.map((call) => call[0])).toEqual(['parsing', 'uploading']);
   });
 

@@ -55,28 +55,28 @@ function RegularCard({ regular, lane, anchor, onClose, onEmail, onOpenCarrier })
         role="dialog"
         aria-label={`${regular.carrierName} on this lane`}
         style={{ left, top, width: CARD_WIDTH }}
-        className="mat fixed z-[55] origin-top-left rounded-[26px] p-[18px] text-text motion-safe:animate-[pop-in_500ms_var(--spring)]"
+        className="mat fixed z-[55] origin-top-left rounded-sheet p-[18px] text-text motion-safe:animate-[pop-in_500ms_var(--spring)]"
       >
         <p className="caps !text-gold">Ran {lane}</p>
-        <h4 className="mt-1.5 text-[19px] font-bold tracking-[-0.035em]">{regular.carrierName}</h4>
+        <h4 className="mt-1.5 text-lg font-bold tracking-[-0.035em]">{regular.carrierName}</h4>
         {carrier?.mc_number && <p className="text-xs text-text-muted">MC {carrier.mc_number}</p>}
 
         <dl className="my-3.5 grid grid-cols-3 gap-2 border-y border-white/[0.07] py-3">
           <div>
             <dt className="caps">Runs</dt>
-            <dd className="mt-1 text-[17px] font-semibold tracking-[-0.03em]">{regular.runs}</dd>
+            <dd className="mt-1 text-lg font-semibold tracking-[-0.03em]">{regular.runs}</dd>
           </div>
           <div>
             <dt className="caps">Last paid</dt>
-            <dd className="mt-1 text-[17px] font-semibold tracking-[-0.03em]">{formatMoney(regular.lastRate)}</dd>
+            <dd className="mt-1 text-lg font-semibold tracking-[-0.03em]">{formatMoney(regular.lastRate)}</dd>
           </div>
           <div>
             <dt className="caps">Last run</dt>
-            <dd className="mt-1 text-[13px] font-semibold leading-[1.6]">{formatDayAgo(regular.lastRanAt)}</dd>
+            <dd className="mt-1 text-sm font-semibold leading-[1.6]">{formatDayAgo(regular.lastRanAt)}</dd>
           </div>
         </dl>
 
-        {carrier?.dispatcher_name && <p className="text-[13px] text-text-muted">{carrier.dispatcher_name}, dispatcher</p>}
+        {carrier?.dispatcher_name && <p className="text-sm text-text-muted">{carrier.dispatcher_name}, dispatcher</p>}
         {carrier?.dispatcher_phone && (
           <p className="mt-1.5 flex items-center justify-between gap-3 text-base font-semibold tracking-[-0.02em]">
             <span className="select-text">{carrier.dispatcher_phone}</span>
@@ -86,21 +86,21 @@ function RegularCard({ regular, lane, anchor, onClose, onEmail, onOpenCarrier })
           </p>
         )}
         {carrier && !carrier.dispatcher_phone && !carrier.dispatcher_name && (
-          <p className="text-[13px] text-text-muted">No dispatcher contact on file yet.</p>
+          <p className="text-sm text-text-muted">No dispatcher contact on file yet.</p>
         )}
 
         <div className="mt-3.5 flex gap-2">
           <button
             type="button"
             onClick={() => onEmail(carrier?.dispatcher_email || '')}
-            className="flex-1 rounded-full bg-gold py-2.5 text-center text-[12.5px] font-semibold text-black transition-[scale] duration-300 ease-spring active:scale-95"
+            className="flex-1 rounded-full bg-gold py-2.5 text-center text-sm font-semibold text-black transition-[scale] duration-300 ease-spring active:scale-95"
           >
             Email this load
           </button>
           <button
             type="button"
             onClick={() => onOpenCarrier(regular.carrierId)}
-            className="flex-1 rounded-full bg-white/10 py-2.5 text-center text-[12.5px] font-semibold transition-[scale] duration-300 ease-spring active:scale-95"
+            className="flex-1 rounded-full bg-white/10 py-2.5 text-center text-sm font-semibold transition-[scale] duration-300 ease-spring active:scale-95"
           >
             Open carrier
           </button>
@@ -126,12 +126,12 @@ function Regulars({ load, regulars, onEmail, onOpenCarrier }) {
   return (
     <>
       {regulars.some((regular) => regular.starred) ? (
-        <p className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-gold">
+        <p className="mb-1.5 flex items-center gap-1 text-2xs font-semibold text-gold">
           <StarIcon filled className="h-3 w-3" />
           Your star carrier ran this lane
         </p>
       ) : (
-        <p className="mb-1.5 text-[11px] font-medium text-gold/80">Ran this lane before</p>
+        <p className="mb-1.5 text-2xs font-medium text-gold/80">Ran this lane before</p>
       )}
       <ul aria-label={`Carriers who ran ${load.load_number}'s lane`} className="flex flex-wrap gap-1.5">
         {shown.map((regular) => (

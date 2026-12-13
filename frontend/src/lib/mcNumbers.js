@@ -4,7 +4,7 @@
 
 // MC# 123456, MC#123456, MC 123456, MC-123456, MC123456, M.C. #123456,
 // MC Number: 123456, MC No. 123456, MC #: 123456, MC: 123456
-export const MC_RE = /\bM\.?\s?C\.?\s*(?:#|No\.?|Num(?:ber)?\.?)?\s*[:#\-]?\s*#?\s*(\d{3,8})(?!\d)/gi;
+export const MC_RE = /\bM\.?\s?C\.?\s*(?:#|No\.?|Num(?:ber)?\.?)?\s*[:#-]?\s*#?\s*(\d{3,8})(?!\d)/gi;
 
 export function normalizeMc(mc) {
   const digits = String(mc).replace(/\D/g, '').replace(/^0+/, '');

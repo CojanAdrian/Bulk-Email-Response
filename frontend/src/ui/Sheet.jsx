@@ -59,7 +59,7 @@ function Sheet({ layoutId: rowLayoutId, label, onClose, width = 'md', children }
       aria-modal="true"
       aria-label={label}
       data-sheet
-      className={`mat fixed inset-x-3 bottom-[88px] top-[76px] z-[35] m-auto flex h-fit max-h-[calc(100dvh-164px)] flex-col overflow-hidden rounded-[34px] text-text md:inset-x-auto md:bottom-[104px] md:left-[52px] md:top-[84px] md:max-h-[calc(100dvh-188px)] ${WIDTHS[width]}`}
+      className={`mat fixed inset-x-3 bottom-[88px] top-[76px] z-[35] m-auto flex h-fit max-h-[calc(100dvh-164px)] flex-col overflow-hidden rounded-modal text-text md:inset-x-auto md:bottom-[104px] md:left-[52px] md:top-[84px] md:max-h-[calc(100dvh-188px)] ${WIDTHS[width]}`}
     >
       <CloseButton onClose={onClose} />
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.18, duration: 0.35 } }} className="flex min-h-0 flex-col overflow-y-auto px-8 pb-6 pt-7 [scrollbar-width:none]">
@@ -76,7 +76,7 @@ export function SheetBackdrop({ onClose }) {
   return <div className="fixed inset-0 z-[34] bg-black/20" onClick={onClose} aria-hidden="true" />;
 }
 
-export const PILL = 'rounded-full px-5 py-3 text-[13px] font-semibold transition-[scale,background-color] duration-300 ease-spring active:scale-95 disabled:opacity-50';
+export const PILL = 'rounded-full px-5 py-3 text-sm font-semibold transition-[scale,background-color] duration-300 ease-spring active:scale-95 disabled:opacity-50';
 export const PILL_PRIMARY = `${PILL} bg-accent text-accent-ink`;
 export const PILL_QUIET = `${PILL} bg-white/10 text-text hover:bg-white/[0.18]`;
 export const PILL_DANGER = `${PILL} bg-transparent text-error hover:bg-error-bg`;
@@ -86,7 +86,7 @@ export function Fact({ label, children, className = '' }) {
   return (
     <div className={`min-w-0 ${className}`}>
       <dt className="caps">{label}</dt>
-      <dd className="mt-1.5 truncate text-[20px] font-semibold tracking-[-0.035em] text-text">{children}</dd>
+      <dd className="mt-1.5 truncate text-xl font-semibold tracking-[-0.035em] text-text">{children}</dd>
     </div>
   );
 }

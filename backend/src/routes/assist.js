@@ -13,6 +13,7 @@ function estimateMiles(load) {
   return Math.round((2 * 3958.8 * Math.asin(Math.sqrt(h)) * 1.17) / 10) * 10;
 }
 const { aiAllowed: aiAllowedFor, readWithAi } = require('../lib/aiInquiry');
+const loadEdits = require('../lib/aiLoadEdits');
 
 // AI help (Gemini), follow-ups, saved board views and the weekly report.
 // AI only suggests: nothing here sends an email or changes a load.
@@ -92,6 +93,37 @@ function createAssistRouter(pool, wsHub) {
     const text = await ai.answer(question, { today: today.d, waitingInquiries: Number(waiting.n), loads: facts, carrierRuns: runs });
     if (!text) return res.status(502).json({ error: ai.problem() || 'AI did not answer. Try again in a moment.' });
     res.json({ answer: text });
+  }));
+
+  // ---- AI changes loads: "remove the rate on FedEx loads with no target" ----
+  // Plan first: AI says what it would change, checked against your loads.
+  // Nothing changes until you apply the plan.
+  router.post('/load-edits/plan', asyncHandler(async (req, res) => {
+    const userId = req.session.userId;
+    const instruction = String((req.body && req.body.instruction) || '').trim().slice(0, 600);
+    if (!instruction) return res.status(400).json({ error: 'Say what to change.' });
+    if (!ai.configured()) return res.status(400).json({ error: 'AI is not set up. Add GEMINI_API_KEY in Railway.' });
+    if (!(await aiAllowed(userId))) return res.status(400).json({ error: 'AI is turned off in Settings.' });
+    const [loads] = await pool.query(
+      `SELECT *, DATE_FORMAT(early_pu, '%Y-%m-%d %H:%i') AS pickup FROM loads
+       WHERE user_id = ? AND (status = 'active' OR updated_at >= NOW() - INTERVAL 30 DAY)
+       ORDER BY status = 'active' DESC, early_pu IS NULL, early_pu LIMIT 1500`,
+      [userId]
+    );
+    if (!loads.length) return res.json({ summary: 'You have no loads to change.', unclear: null, changes: [], deletes: [] });
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const plan = await ai.planLoadEdits(instruction, loads, { today });
+    if (!plan) return res.status(502).json({ error: ai.problem() || 'AI did not answer. Try again in a moment.' });
+    res.json(loadEdits.preview(plan, loads));
+  }));
+
+  // Applies a plan (or an undo, which is the same shape with the old values).
+  router.post('/load-edits/apply', asyncHandler(async (req, res) => {
+    const userId = req.session.userId;
+    const result = await loadEdits.applyChanges(pool, userId, req.body && req.body.changes);
+    if (wsHub && result.updated) wsHub.emitToUser(userId, 'load:changed', {});
+    res.json(result);
   }));
 
   // ---- Follow-ups: "call back at 3pm" on a load or carrier ----

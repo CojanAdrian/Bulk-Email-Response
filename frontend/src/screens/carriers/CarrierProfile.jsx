@@ -7,6 +7,7 @@ import { formatMoney } from '../../lib/formatMoney';
 import { formatDayAgo } from '../../lib/formatDay';
 import { EQUIPMENT_OPTIONS } from '../../lib/equipmentOptions';
 import { useDirectoryCheck } from '../../lib/carrierCheck';
+import Loading from '../../ui/Loading';
 import { CarrierCheckCard } from '../inquiries/CarrierCheck';
 
 const EQUIPMENT_LABEL = Object.fromEntries(EQUIPMENT_OPTIONS.map((option) => [option.code, option.label]));
@@ -56,7 +57,7 @@ function CarrierProfile({ carrierId, history, refreshKey = 0, onClose, onEdit, o
 
   return (
     <Sheet layoutId={`carrier-${carrierId}`} label={carrier ? carrier.company_name : 'Carrier'} onClose={onClose} width="lg">
-      {status === 'loading' && <p className="py-10 text-center text-sm text-text-muted">Loading carrier...</p>}
+      {status === 'loading' && <Loading className="justify-center py-10">Loading carrier</Loading>}
       {status === 'error' && (
         <p role="alert" className="py-10 text-center text-sm text-error">
           Could not load this carrier.
@@ -67,12 +68,12 @@ function CarrierProfile({ carrierId, history, refreshKey = 0, onClose, onEdit, o
           <div className="flex items-center gap-4 pr-10">
             <span
               aria-hidden="true"
-              className={`grid h-14 w-14 shrink-0 place-items-center rounded-[18px] text-lg font-bold ${Number(carrier.starred) ? 'bg-gold text-black shadow-[0_0_28px_rgb(var(--color-gold)/0.4)]' : 'bg-accent text-accent-ink'}`}
+              className={`grid h-14 w-14 shrink-0 place-items-center rounded-panel text-lg font-bold ${Number(carrier.starred) ? 'bg-gold text-black shadow-[0_0_28px_rgb(var(--color-gold)/0.4)]' : 'bg-accent text-accent-ink'}`}
             >
               {initials(carrier.company_name)}
             </span>
             <div className="min-w-0">
-              <h2 className={`flex items-center gap-2 text-[32px] font-bold leading-none tracking-[-0.05em] ${Number(carrier.starred) ? 'text-gold' : ''}`}>
+              <h2 className={`flex items-center gap-2 text-3xl font-bold leading-none tracking-[-0.05em] ${Number(carrier.starred) ? 'text-gold' : ''}`}>
                 <span className="truncate">{carrier.company_name}</span>
                 {onStar && (
                   <StarButton
@@ -85,7 +86,7 @@ function CarrierProfile({ carrierId, history, refreshKey = 0, onClose, onEdit, o
                   />
                 )}
               </h2>
-              <p className="mt-1.5 text-[13px] text-text-muted">{carrier.mc_number ? <CopyText value={carrier.mc_number} label="Copy MC number">MC {carrier.mc_number}</CopyText> : 'No MC on file'}</p>
+              <p className="mt-1.5 text-sm text-text-muted">{carrier.mc_number ? <CopyText value={carrier.mc_number} label="Copy MC number">MC {carrier.mc_number}</CopyText> : 'No MC on file'}</p>
             </div>
           </div>
 
@@ -94,61 +95,61 @@ function CarrierProfile({ carrierId, history, refreshKey = 0, onClose, onEdit, o
           <dl className="mt-5 grid grid-cols-3 gap-x-6 border-y border-white/[0.07] py-[18px]">
             <div>
               <dt className="caps">Runs for you</dt>
-              <dd className="mt-1.5 text-[24px] font-semibold tracking-[-0.04em] tabular-nums">{summary.runs}</dd>
+              <dd className="mt-1.5 text-2xl font-semibold tracking-[-0.04em] tabular-nums">{summary.runs}</dd>
             </div>
             <div>
               <dt className="caps">Avg rate</dt>
-              <dd className="mt-1.5 text-[24px] font-semibold tracking-[-0.04em] tabular-nums">{formatMoney(summary.avgRate)}</dd>
+              <dd className="mt-1.5 text-2xl font-semibold tracking-[-0.04em] tabular-nums">{formatMoney(summary.avgRate)}</dd>
             </div>
             <div>
               <dt className="caps">Avg margin</dt>
-              <dd className="mt-1.5 text-[24px] font-semibold tracking-[-0.04em] tabular-nums text-success">{formatMoney(summary.avgGp)}</dd>
+              <dd className="mt-1.5 text-2xl font-semibold tracking-[-0.04em] tabular-nums text-success">{formatMoney(summary.avgGp)}</dd>
             </div>
           </dl>
 
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-            <div className="rounded-[18px] bg-white/[0.055] px-4 py-3.5">
+            <div className="rounded-panel bg-white/[0.055] px-4 py-3.5">
               <p className="caps">Dispatcher</p>
-              <p className="mt-1.5 truncate text-[15px] font-semibold">{carrier.dispatcher_name || 'Not on file'}</p>
-              <div className="mt-1 flex flex-col items-start gap-0.5 text-[13px]">
+              <p className="mt-1.5 truncate text-base font-semibold">{carrier.dispatcher_name || 'Not on file'}</p>
+              <div className="mt-1 flex flex-col items-start gap-0.5 text-sm">
                 {carrier.dispatcher_phone && <CopyText value={carrier.dispatcher_phone} label="Copy phone number" />}
                 {carrier.dispatcher_email && <CopyText value={carrier.dispatcher_email} label="Copy email address" />}
               </div>
             </div>
-            <div className="rounded-[18px] bg-white/[0.055] px-4 py-3.5">
+            <div className="rounded-panel bg-white/[0.055] px-4 py-3.5">
               <p className="caps">Runs</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {equipment.length === 0 && <span className="text-[13px] text-text-muted">Equipment not on file</span>}
+                {equipment.length === 0 && <span className="text-sm text-text-muted">Equipment not on file</span>}
                 {equipment.map((code) => (
-                  <span key={code} className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11.5px] font-semibold">
+                  <span key={code} className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold">
                     {EQUIPMENT_LABEL[code] || code}
                   </span>
                 ))}
               </div>
-              {states.length > 0 && <p className="mt-2 text-[12px] leading-snug text-text-muted">{states.join(' · ')}</p>}
+              {states.length > 0 && <p className="mt-2 text-xs leading-snug text-text-muted">{states.join(' · ')}</p>}
             </div>
           </div>
           {(carrier.comment || carrier.equipment_notes || carrier.operating_notes) && (
-            <p className="mt-3 select-text whitespace-pre-wrap text-[13px] leading-normal text-text-muted">{[carrier.comment, carrier.equipment_notes, carrier.operating_notes].filter(Boolean).join('\n')}</p>
+            <p className="mt-3 select-text whitespace-pre-wrap text-sm leading-normal text-text-muted">{[carrier.comment, carrier.equipment_notes, carrier.operating_notes].filter(Boolean).join('\n')}</p>
           )}
 
           <p className="caps mt-5">Lane history</p>
-          {runs.length === 0 && <p className="mt-2 text-[13px] text-text-muted">No runs logged yet. Book a load with them, or add a run in Edit.</p>}
+          {runs.length === 0 && <p className="mt-2 text-sm text-text-muted">No runs logged yet. Book a load with them, or add a run in Edit.</p>}
           {runs.length > 0 && (
             <ul className="mt-1.5" onPointerLeave={() => onHoverRun(null)}>
               {runs.map((run) => (
                 <li
                   key={run.id}
                   onPointerEnter={() => onHoverRun(`run-${run.id}`)}
-                  className="-mx-3 grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-[14px] px-3 py-2.5 transition-colors hover:bg-white/[0.06]"
+                  className="-mx-3 grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-card px-3 py-2.5 transition-colors hover:bg-white/[0.06]"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-[14px] font-semibold tracking-[-0.015em]">
+                    <p className="truncate text-sm font-semibold tracking-[-0.015em]">
                       {run.origin_city}, {run.origin_state}
-                      <span className="px-1.5 text-text/30">→</span>
+                      <span className="px-1.5 text-text/45">→</span>
                       {run.dest_city}, {run.dest_state}
                     </p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11.5px] text-text-muted">
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-text-muted">
                       {run.ran_at && <span>{formatDayAgo(run.ran_at)}</span>}
                       {run.load_number && <CopyText value={run.load_number} label={`Copy load number ${run.load_number}`} />}
                       {run.effective_customer && <span className="truncate">{run.effective_customer}</span>}
@@ -156,8 +157,8 @@ function CarrierProfile({ carrierId, history, refreshKey = 0, onClose, onEdit, o
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[14px] font-semibold tabular-nums">{formatMoney(run.rate)}</p>
-                    {run.gp !== null && run.gp !== undefined && <p className="text-[11.5px] tabular-nums text-success">+{formatMoney(run.gp)}</p>}
+                    <p className="text-sm font-semibold tabular-nums">{formatMoney(run.rate)}</p>
+                    {run.gp !== null && run.gp !== undefined && <p className="text-xs tabular-nums text-success">+{formatMoney(run.gp)}</p>}
                   </div>
                 </li>
               ))}
@@ -167,8 +168,8 @@ function CarrierProfile({ carrierId, history, refreshKey = 0, onClose, onEdit, o
           <div className="mt-5 flex flex-wrap gap-2">
             {confirming ? (
               <>
-                <span className="self-center text-[13px] text-error">Delete {carrier.company_name} and their lane history?</span>
-                <button type="button" onClick={() => onDelete(carrier)} disabled={deleting} className="rounded-full bg-error px-5 py-3 text-[13px] font-semibold text-black disabled:opacity-60">
+                <span className="self-center text-sm text-error">Delete {carrier.company_name} and their lane history?</span>
+                <button type="button" onClick={() => onDelete(carrier)} disabled={deleting} className="rounded-full bg-error px-5 py-3 text-sm font-semibold text-black disabled:opacity-60">
                   {deleting ? 'Deleting...' : 'Delete'}
                 </button>
                 <button type="button" onClick={() => setConfirming(false)} className={PILL_QUIET}>

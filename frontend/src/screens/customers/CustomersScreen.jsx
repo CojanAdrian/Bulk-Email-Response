@@ -154,7 +154,7 @@ function CustomersScreen() {
       >
         {status === 'loading' && (
           <div className="px-2 pt-2">
-            <Skeleton count={6} height="3.6rem" className="rounded-[18px]" />
+            <Skeleton count={6} height="3.6rem" className="rounded-panel" />
           </div>
         )}
         {status === 'error' && (
@@ -163,7 +163,7 @@ function CustomersScreen() {
           </p>
         )}
         {status === 'ready' && customers.length === 0 && (
-          <EmptyNote title="No customers yet.">Customers come from the Customer column of a McLeod CSV, or the Customer field on a load.</EmptyNote>
+          <EmptyNote title="No customers yet.">They come from McLeod's Customer column.</EmptyNote>
         )}
         {status === 'ready' && customers.length > 0 && rows.length === 0 && <p className="px-4 py-8 text-center text-sm text-text-muted">No customer matches "{query}".</p>}
         {rows.length > 0 && (
@@ -176,16 +176,16 @@ function CustomersScreen() {
                   transition={SHEET_SPRING}
                   onClick={() => navigate(`/customers/${encodeURIComponent(customer.name)}`)}
                   aria-label={`Open ${customer.name}`}
-                  className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-[18px] px-[18px] py-[12px] text-left transition-colors hover:bg-white/[0.065] ${hoverName === customer.name ? 'bg-white/[0.065]' : ''}`}
+                  className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-panel px-[18px] py-[12px] text-left transition-colors hover:bg-white/[0.065] ${hoverName === customer.name ? 'bg-white/[0.065]' : ''}`}
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-[15px] font-semibold tracking-[-0.02em]">{customer.name}</span>
-                    <span className="mt-0.5 block truncate text-[12px] text-text-muted">
+                    <span className="block truncate text-base font-semibold tracking-[-0.02em]">{customer.name}</span>
+                    <span className="mt-0.5 block truncate text-xs text-text-muted">
                       {plural(typeFilter === 'all' ? customer.loadCount : countForType(customer, typeFilter), 'load')} · {plural(customer.carrierCount, 'carrier')}
                       {customer.lastActivity ? ` · ${formatDayAgo(customer.lastActivity)}` : ''}
                     </span>
                   </span>
-                  {TYPE_TAG[customer.loadType] && <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold text-text-muted">{TYPE_TAG[customer.loadType]}</span>}
+                  {TYPE_TAG[customer.loadType] && <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-2xs font-semibold text-text-muted">{TYPE_TAG[customer.loadType]}</span>}
                 </motion.button>
               </li>
             ))}

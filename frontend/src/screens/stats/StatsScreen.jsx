@@ -76,7 +76,7 @@ function ProfitChart({ loads, onHoverDay, hoverDay, target }) {
               animate={{ opacity: 1, y: 0, left: `${((hoveredIndex + 0.5) / days.length) * 100}%` }}
               exit={{ opacity: 0, y: 6, transition: { duration: 0.12 } }}
               transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-              className="pointer-events-none absolute -top-10 z-10 -translate-x-1/2 whitespace-nowrap rounded-xl bg-black/85 px-2.5 py-1.5 text-[11px] leading-tight text-text shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.18),0_8px_24px_rgba(0,0,0,0.5)]"
+              className="pointer-events-none absolute -top-10 z-10 -translate-x-1/2 whitespace-nowrap rounded-xl bg-black/85 px-2.5 py-1.5 text-2xs leading-tight text-text shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.18),0_8px_24px_rgba(0,0,0,0.5)]"
             >
               <b className="font-semibold">{shortDay(hovered.day)}</b> · {formatMoney(hovered.gp)}
               <span className="block text-text-muted">
@@ -97,7 +97,7 @@ function ProfitChart({ loads, onHoverDay, hoverDay, target }) {
                 aria-label={`${shortDay(d.day)}: ${formatMoney(d.gp)}`}
                 onPointerEnter={() => onHoverDay(d.day)}
                 onFocus={() => onHoverDay(d.day)}
-                className={`flex min-w-[6px] flex-1 flex-col-reverse overflow-hidden rounded-[4px] transition-[box-shadow,opacity] duration-200 ${
+                className={`flex min-w-[6px] flex-1 flex-col-reverse overflow-hidden rounded-chip transition-[box-shadow,opacity] duration-200 ${
                   on ? 'shadow-[0_0_0_1.5px_rgb(var(--color-text)),0_0_18px_rgb(var(--color-success)/0.35)]' : hoverDay ? 'opacity-45' : ''
                 }`}
                 initial={{ height: 0 }}
@@ -155,7 +155,7 @@ function StatsScreen() {
 
   useEffect(() => subscribe('load:changed', () => setTick((t) => t + 1)), []);
 
-  const loads = data?.loads || [];
+  const loads = useMemo(() => data?.loads || [], [data]);
   const totals = data?.totals || { count: 0, totalGp: 0, totalRate: 0, totalTargetPay: 0 };
   const withGp = loads.filter((load) => load.gp !== null && load.gp !== undefined);
   const avgGp = withGp.length ? totals.totalGp / withGp.length : null;
@@ -198,7 +198,7 @@ function StatsScreen() {
       >
         {status === 'loading' && (
           <div className="px-2 pt-2">
-            <Skeleton count={5} height="3.6rem" className="rounded-[18px]" />
+            <Skeleton count={5} height="3.6rem" className="rounded-panel" />
           </div>
         )}
         {status === 'error' && (
@@ -206,7 +206,7 @@ function StatsScreen() {
             {error}
           </p>
         )}
-        {status === 'ready' && loads.length === 0 && <EmptyNote title="No booked loads in this period.">Mark a load booked and log its carrier to see it here.</EmptyNote>}
+        {status === 'ready' && loads.length === 0 && <EmptyNote title="No booked loads in this period.">Book a load to see it here.</EmptyNote>}
         {loads.length > 0 && (
           <ul aria-label="Booked loads">
             {loads.map((load) => {
@@ -218,15 +218,15 @@ function StatsScreen() {
                     type="button"
                     onClick={() => navigate(`/loads/${load.id}`)}
                     aria-label={`Open load ${load.load_number}`}
-                    className={`grid w-full grid-cols-[1fr_auto] gap-x-3 rounded-[18px] px-[18px] py-[12px] text-left transition-colors hover:bg-white/[0.065] ${hoverId === load.id ? 'bg-white/[0.065]' : ''}`}
+                    className={`grid w-full grid-cols-[1fr_auto] gap-x-3 rounded-panel px-[18px] py-[12px] text-left transition-colors hover:bg-white/[0.065] ${hoverId === load.id ? 'bg-white/[0.065]' : ''}`}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-[15px] font-semibold tracking-[-0.02em]">
+                      <span className="block truncate text-base font-semibold tracking-[-0.02em]">
                         {load.origin_city}, {load.origin_state}
-                        <span className="px-1.5 text-text/30">→</span>
+                        <span className="px-1.5 text-text/45">→</span>
                         {load.dest_city}, {load.dest_state}
                       </span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-text-muted">
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-text-muted">
                         <CopyText value={load.load_number} label={`Copy load number ${load.load_number}`} />
                         <span>{bookedAt(load.booked_at)}</span>
                         {load.carrier_name && <span className="truncate text-text">{load.carrier_name}</span>}
@@ -234,10 +234,10 @@ function StatsScreen() {
                       </span>
                     </span>
                     <span className="text-right">
-                      <span className={`block text-[17px] font-semibold tabular-nums tracking-[-0.03em] ${load.gp === null || load.gp === undefined ? 'text-text-muted' : low ? 'text-hot' : 'text-success'}`}>
+                      <span className={`block text-lg font-semibold tabular-nums tracking-[-0.03em] ${load.gp === null || load.gp === undefined ? 'text-text-muted' : low ? 'text-hot' : 'text-success'}`}>
                         {load.gp === null || load.gp === undefined ? 'No margin' : `+${formatMoney(load.gp)}`}
                       </span>
-                      <span className="block text-[11.5px] tabular-nums text-text-muted">paid {formatMoney(load.rate)}</span>
+                      <span className="block text-xs tabular-nums text-text-muted">paid {formatMoney(load.rate)}</span>
                     </span>
                   </button>
                 </li>
@@ -249,7 +249,7 @@ function StatsScreen() {
 
       {widest && (
         <aside className="fixed right-9 top-24 z-[9] w-[300px] space-y-3">
-          <section aria-label="Gross profit" className="mat rounded-[28px] p-[18px] motion-safe:animate-[slide-in_1s_var(--spring)_0.3s_both]">
+          <section aria-label="Gross profit" className="mat rounded-sheet p-[18px] motion-safe:animate-[slide-in_1s_var(--spring)_0.3s_both]">
             <p className="caps">Gross profit</p>
             <p className="mt-2 text-[44px] font-bold leading-none tracking-[-0.055em] tabular-nums text-success"><RollingNumber value={formatMoney(totals.totalGp)} /></p>
             {weekly && weeklyGp > 0 && (
@@ -262,22 +262,22 @@ function StatsScreen() {
                     transition={{ duration: 1.4, ease: [0.32, 0.72, 0, 1], delay: 0.6 }}
                   />
                 </div>
-                <p className="mt-1.5 text-[11.5px] text-text-muted">{Math.round((totals.totalGp / weeklyGp) * 100)}% of your {formatMoney(weeklyGp)} weekly target</p>
+                <p className="mt-1.5 text-xs text-text-muted">{Math.round((totals.totalGp / weeklyGp) * 100)}% of your {formatMoney(weeklyGp)} weekly target</p>
               </div>
             )}
             <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/[0.07] pt-3.5">
               <div>
                 <dt className="caps">Avg per load</dt>
-                <dd className={`mt-1 text-[20px] font-semibold tabular-nums tracking-[-0.03em] ${avgGp !== null && avgGp < marginPerLoad ? 'text-hot' : ''}`}>{avgGp === null ? 'None yet' : <RollingNumber value={formatMoney(Math.round(avgGp))} />}</dd>
+                <dd className={`mt-1 text-xl font-semibold tabular-nums tracking-[-0.03em] ${avgGp !== null && avgGp < marginPerLoad ? 'text-hot' : ''}`}>{avgGp === null ? 'None yet' : <RollingNumber value={formatMoney(Math.round(avgGp))} />}</dd>
               </div>
               <div>
                 <dt className="caps">Rate paid</dt>
-                <dd className="mt-1 text-[20px] font-semibold tabular-nums tracking-[-0.03em]"><RollingNumber value={formatMoney(totals.totalRate)} /></dd>
+                <dd className="mt-1 text-xl font-semibold tabular-nums tracking-[-0.03em]"><RollingNumber value={formatMoney(totals.totalRate)} /></dd>
               </div>
             </dl>
           </section>
           {loads.length > 0 && (
-            <section className="mat rounded-[28px] p-[18px] motion-safe:animate-[slide-in_1s_var(--spring)_0.45s_both]">
+            <section className="mat rounded-sheet p-[18px] motion-safe:animate-[slide-in_1s_var(--spring)_0.45s_both]">
               <ProfitChart loads={loads} hoverDay={hoverDay} onHoverDay={setHoverDay} target={marginPerLoad} />
             </section>
           )}

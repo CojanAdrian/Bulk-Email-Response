@@ -98,14 +98,14 @@ function DateTimeCalendar({ value, onChange, idPrefix, mode = 'datetime' }) {
   return (
     <div className="w-[17.5rem] select-none text-text">
       <div className="mb-3 flex items-center gap-1">
-        <span className="flex-1 pl-1 font-display text-[15px] font-bold tracking-tight">{monthLabel(viewYear, viewMonth)}</span>
+        <span className="flex-1 pl-1 font-display text-base font-bold tracking-tight">{monthLabel(viewYear, viewMonth)}</span>
         <button
           type="button"
           onClick={() => {
             setFocusedDay(today);
             if (!datePart) selectDay(today);
           }}
-          className="rounded-full border border-control-border bg-control px-2.5 py-1 text-[11px] font-semibold text-text transition hover:bg-control-hover"
+          className="rounded-full border border-control-border bg-control px-2.5 py-1 text-2xs font-semibold text-text transition hover:bg-control-hover"
         >
           Today
         </button>
@@ -126,7 +126,7 @@ function DateTimeCalendar({ value, onChange, idPrefix, mode = 'datetime' }) {
           <ChevronDownIcon aria-hidden="true" className="h-4 w-4 -rotate-90" />
         </button>
       </div>
-      <div className="mb-1 grid grid-cols-7 text-center text-[10px] font-bold uppercase tracking-wider text-text-muted">
+      <div className="mb-1 grid grid-cols-7 text-center text-2xs font-bold uppercase tracking-wider text-text-muted">
         {WEEKDAY_LABELS.map((w, i) => (
           <span key={`${w}-${i}`} className="py-1">
             {w}
@@ -147,7 +147,7 @@ function DateTimeCalendar({ value, onChange, idPrefix, mode = 'datetime' }) {
               aria-current={isToday ? 'date' : undefined}
               tabIndex={d.datePart === focusedDay ? 0 : -1}
               onClick={() => selectDay(d.datePart)}
-              className={`relative flex h-9 items-center justify-center rounded-xl text-[13px] tabular-nums transition-colors duration-100 ${
+              className={`relative flex h-9 items-center justify-center rounded-xl text-sm tabular-nums transition-colors duration-100 ${
                 selected
                   ? 'bg-accent font-bold text-accent-ink shadow-[0_2px_12px_rgb(var(--color-accent)/0.35)]'
                   : d.inMonth
@@ -162,7 +162,7 @@ function DateTimeCalendar({ value, onChange, idPrefix, mode = 'datetime' }) {
       </div>
       {!isDateOnly && (
         <div className="mt-3 border-t border-white/[0.07] pt-3">
-          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-text-muted">Time</p>
+          <p className="mb-1.5 text-2xs font-bold uppercase tracking-wider text-text-muted">Time</p>
           <TimeScrubber value={timePart} onChange={selectTime} label={`${idPrefix || 'Pick'} time`} />
           <div className="mt-2.5 flex flex-wrap items-center gap-1">
             {QUICK_TIMES.map((qt) => (
@@ -172,7 +172,7 @@ function DateTimeCalendar({ value, onChange, idPrefix, mode = 'datetime' }) {
                 aria-label={`Set time to ${qt.label}`}
                 aria-pressed={timePart === qt.value}
                 onClick={() => selectTime(qt.value)}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                className={`rounded-full border px-2.5 py-1 text-2xs font-semibold transition ${
                   timePart === qt.value
                     ? 'border-accent-strong bg-accent text-accent-ink'
                     : 'border-control-border bg-control text-text hover:bg-control-hover'
@@ -187,7 +187,7 @@ function DateTimeCalendar({ value, onChange, idPrefix, mode = 'datetime' }) {
               type="time"
               value={timePart || ''}
               onChange={(e) => selectTime(e.target.value)}
-              className="ml-auto rounded-full border px-2.5 py-1 text-[12px] font-semibold text-text"
+              className="ml-auto rounded-full border px-2.5 py-1 text-xs font-semibold text-text"
             />
           </div>
         </div>

@@ -1,0 +1,16 @@
+# A throwaway MySQL for the backend tests, so they run on any machine with
+# Docker: `npm run test:docker`. Port 3307 keeps clear of a local MySQL.
+services:
+  mysql-test:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: test
+    ports:
+      - '3307:3306'
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-ptest']
+      interval: 2s
+      timeout: 3s
+      retries: 40

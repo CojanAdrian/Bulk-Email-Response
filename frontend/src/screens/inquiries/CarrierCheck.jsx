@@ -42,7 +42,7 @@ export function CarrierBadge({ check }) {
   const label = check.view === 'other' && check.result?.label ? check.result.label : look.short;
   const tip = check.mc ? `Highway: ${look.title}${check.result?.name ? ` · ${check.result.name}` : ''} · MC ${check.mc}` : look.title;
   return (
-    <span title={tip} className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-px text-[11px] font-bold ring-1 ring-inset ${look.fill} ${look.tone} ${look.ring}`}>
+    <span title={tip} className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-px text-2xs font-bold ring-1 ring-inset ${look.fill} ${look.tone} ${look.ring}`}>
       <Glyph name={look.icon} className="h-3 w-3" />
       {label}
     </span>
@@ -58,11 +58,11 @@ function checkedAt(result) {
 export function CarrierCheckCard({ check }) {
   if (check.view === 'no-extension') {
     return (
-      <section aria-label="Highway check" className="mt-5 flex items-center gap-3 rounded-[18px] border border-dashed border-white/[0.14] px-4 py-3">
+      <section aria-label="Highway check" className="mt-5 flex items-center gap-3 rounded-panel border border-dashed border-white/[0.14] px-4 py-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[0.06] text-text-muted">
           <Glyph name="question" className="h-4 w-4" />
         </span>
-        <p className="min-w-0 text-[12.5px] leading-snug text-text-muted">
+        <p className="min-w-0 text-sm leading-snug text-text-muted">
           <span className="font-semibold text-text">See if this carrier passes your Highway rules.</span> Add the MC Check extension to this browser and Highway results show up here.{' '}
           <a href={EXTENSION_URL} target="_blank" rel="noreferrer" className="font-semibold text-text underline-offset-2 hover:underline">
             Get MC Check
@@ -79,26 +79,26 @@ export function CarrierCheckCard({ check }) {
   const canRecheck = ['pass', 'partial', 'fail', 'not_found', 'other', 'error'].includes(check.view);
 
   return (
-    <section aria-label="Highway check" className={`mt-5 flex items-center gap-3.5 rounded-[18px] px-4 py-3.5 ring-1 ring-inset ${look.fill} ${look.ring}`}>
+    <section aria-label="Highway check" className={`mt-5 flex items-center gap-3.5 rounded-panel px-4 py-3.5 ring-1 ring-inset ${look.fill} ${look.ring}`}>
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-black/30 ${look.tone}`}>
         <Glyph name={look.icon} className={look.icon === 'spin' ? 'h-4 w-4' : 'h-5 w-5'} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="caps">Highway check</p>
-        <p className={`mt-0.5 text-[16px] font-bold tracking-[-0.02em] ${look.tone}`}>{headline}</p>
-        <p className="mt-0.5 text-[12px] text-text-muted">
+        <p className={`mt-0.5 text-base font-bold tracking-[-0.02em] ${look.tone}`}>{headline}</p>
+        <p className="mt-0.5 text-xs text-text-muted">
           {details.length ? `${details.join(' · ')}. ` : ''}
           {look.advice}
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1.5">
         {(check.mc || check.view === 'login') && (
-          <button type="button" onClick={() => openOnHighway(check.view === 'login' ? null : check.mc)} className="rounded-full bg-white px-3 py-1 text-[11.5px] font-bold text-black transition-transform hover:scale-[1.04]">
+          <button type="button" onClick={() => openOnHighway(check.view === 'login' ? null : check.mc)} className="rounded-full pill-light px-3 py-1 text-xs font-bold transition-transform hover:scale-[1.04]">
             {check.view === 'login' ? 'Log in' : 'Open on Highway'}
           </button>
         )}
         {canRecheck && (
-          <button type="button" onClick={check.recheck} className="text-[11.5px] font-semibold text-text-muted underline-offset-2 hover:text-text hover:underline">
+          <button type="button" onClick={check.recheck} className="text-xs font-semibold text-text-muted underline-offset-2 hover:text-text hover:underline">
             Check again
           </button>
         )}

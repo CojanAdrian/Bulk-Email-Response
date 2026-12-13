@@ -34,7 +34,7 @@ function BottomSheet({ onClose, children, className = '' }) {
           // and padding live on the plain (unrounded) div below instead, so a
           // long body's scrollbar is clipped to the shell's rounded corners
           // rather than rendering as a straight bar poking past them.
-          className={`mat w-full max-w-lg overflow-hidden rounded-t-[30px] text-text sm:rounded-[34px] ${className}`}
+          className={`mat w-full max-w-lg overflow-hidden rounded-t-sheet text-text sm:rounded-modal ${className}`}
         >
           <div className="max-h-[85vh] overflow-y-auto p-6 [scrollbar-width:none] sm:p-8">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />

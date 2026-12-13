@@ -46,7 +46,7 @@ function AuthFrame({ children }) {
       <div className="fixed left-4 top-6 z-10 sm:left-9">
         <Brand />
       </div>
-      <div className="mat relative z-10 w-full max-w-[400px] rounded-[30px] p-7 motion-safe:animate-[rise-in_1.1s_var(--spring)_both]">{children}</div>
+      <div className="mat relative z-10 w-full max-w-[400px] rounded-sheet p-7 motion-safe:animate-[rise-in_1.1s_var(--spring)_both]">{children}</div>
     </div>
   );
 }

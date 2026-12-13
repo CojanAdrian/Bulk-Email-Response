@@ -24,17 +24,43 @@ function normalizeText(s) {
 // caps ("TX", "GA") when referring to a state, so requiring uppercase is a reliable
 // signal. Full state names ("Texas", "Georgia") don't collide with common words, so
 // those stay case-insensitive.
+// Abbreviations that are also everyday words. In caps they still mean a
+// state ("anything in HI?"), but not inside an all-caps line such as a
+// newsletter headline ("WEBSITES OR APPS"), where every word is in caps.
+const WORD_LIKE_STATES = new Set(['AL', 'CO', 'DE', 'HI', 'ID', 'IN', 'LA', 'MA', 'ME', 'MI', 'MS', 'MT', 'NE', 'OH', 'OK', 'OR', 'PA']);
+
 function textMentionsState(originalText, stateAbbr) {
   if (!stateAbbr) return false;
+  const text = String(originalText || '');
   const abbrUpper = String(stateAbbr).toUpperCase();
-  if (new RegExp(`\\b${abbrUpper}\\b`).test(originalText)) return true;
+  const pattern = new RegExp(`(^|[^A-Za-z0-9])${abbrUpper}(?![A-Za-z0-9])`, 'g');
+  let match;
+  while ((match = pattern.exec(text))) {
+    if (!WORD_LIKE_STATES.has(abbrUpper)) return true;
+    const start = match.index + match[1].length;
+    // "Dallas, OK" is always a state.
+    if (/,\s*$/.test(text.slice(Math.max(0, start - 3), start))) return true;
+    const before = text.slice(0, start).match(/([A-Za-z]{2,})[^A-Za-z]*$/);
+    const after = text.slice(start + abbrUpper.length).match(/^[^A-Za-z]*([A-Za-z]{2,})/);
+    const shouting = (word) => word && word === word.toUpperCase();
+    if (!(shouting(before && before[1]) && shouting(after && after[1])) && !(shouting(before && before[1]) && !after) && !(!before && shouting(after && after[1]))) return true;
+  }
   const fullName = STATE_NAMES[abbrUpper.toLowerCase()];
-  return fullName ? normalizeText(originalText).includes(fullName) : false;
+  return fullName ? containsWords(text, fullName) : false;
 }
 
+const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Whole words only: "Ada" is not in "Canada", "Troy" is not in "destroy".
+function containsWords(text, phrase) {
+  if (!phrase) return false;
+  return new RegExp(`(^|[^a-z0-9])${escapeRegExp(String(phrase).toLowerCase().trim())}(?![a-z0-9])`).test(normalizeText(text));
+}
+
+// A load number counts only as a whole token, so "4521" is not found
+// inside a phone number, ZIP or MC number such as 1452199.
 function findLoadNumberMatch(text, loads) {
-  const normalized = normalizeText(text);
-  return loads.find((load) => load.load_number && normalized.includes(String(load.load_number).toLowerCase()));
+  return loads.find((load) => load.load_number && String(load.load_number).trim().length >= 3 && containsWords(text, String(load.load_number).trim()));
 }
 
 // Matches an explicit reference-style number -- "REF 0084341", "Ref#123456",
@@ -54,23 +80,21 @@ function mentionsExplicitReferenceNumber(text) {
 // is not the same load, even if the two happen to share a city/state on one
 // end -- see the matchingEngine tests for the real example that motivated this.
 function findCityStateMatches(text, loads) {
-  const normalized = normalizeText(text);
   return loads.filter((load) => {
     const originMatch = load.origin_city && load.origin_state &&
-      normalized.includes(String(load.origin_city).toLowerCase()) &&
+      containsWords(text, load.origin_city) &&
       textMentionsState(text, load.origin_state);
     const destMatch = load.dest_city && load.dest_state &&
-      normalized.includes(String(load.dest_city).toLowerCase()) &&
+      containsWords(text, load.dest_city) &&
       textMentionsState(text, load.dest_state);
     return originMatch && destMatch;
   });
 }
 
 function findCityMatches(text, loads) {
-  const normalized = normalizeText(text);
   return loads.filter((load) =>
-    (load.origin_city && normalized.includes(String(load.origin_city).toLowerCase())) ||
-    (load.dest_city && normalized.includes(String(load.dest_city).toLowerCase()))
+    (load.origin_city && containsWords(text, load.origin_city)) ||
+    (load.dest_city && containsWords(text, load.dest_city))
   );
 }
 
@@ -95,7 +119,10 @@ function matchesExtractedDate(loadDate, extracted) {
   return d.getMonth() + 1 === extracted.month && d.getDate() === extracted.day;
 }
 
-function resolveTie(candidates, text) {
+// Several loads fit: a date in the email decides first, then the next
+// pickup still ahead (a pickup already past is a worse guess), then the
+// earliest pickup of all.
+function resolveTie(candidates, text, now = new Date()) {
   const extracted = extractDate(text);
   let pool = candidates;
   if (extracted) {
@@ -107,7 +134,10 @@ function resolveTie(candidates, text) {
   if (pool.length === 1) return pool[0];
   const withPickup = pool.filter((load) => load.early_pu);
   if (withPickup.length === 0) return pool[0];
-  return withPickup.reduce((earliest, load) => (new Date(load.early_pu) < new Date(earliest.early_pu) ? load : earliest));
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const ahead = withPickup.filter((load) => new Date(load.early_pu).getTime() >= startOfToday);
+  const choices = ahead.length ? ahead : withPickup;
+  return choices.reduce((earliest, load) => (new Date(load.early_pu) < new Date(earliest.early_pu) ? load : earliest));
 }
 
 function matchInquiry(emailText, loads) {
@@ -156,4 +186,5 @@ module.exports = {
   findCityMatches,
   findStateMatches,
   resolveTie,
+  containsWords,
 };

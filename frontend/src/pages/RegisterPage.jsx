@@ -41,7 +41,7 @@ function RegisterPage({ onRegisterSuccess, onSwitchToLogin }) {
     <AuthFrame>
         <form onSubmit={handleSubmit}>
           <p className="caps">New here</p>
-          <h1 className="mb-6 mt-2 text-[34px] font-bold leading-none tracking-[-0.05em] text-text">Create an account</h1>
+          <h1 className="mb-6 mt-2 text-4xl font-bold leading-none tracking-[-0.05em] text-text">Create an account</h1>
 
           {displayedError && (
             <p id="register-error" role="alert" className="mb-4 text-sm text-error">

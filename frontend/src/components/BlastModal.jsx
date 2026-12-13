@@ -112,7 +112,7 @@ function BlastModal({ load, initialShowRate, initialEmails = '', onClose }) {
           {...preset.modal.backdrop}
         >
           <MotionCard className="w-full max-w-md" {...preset.modal.card}>
-            <h2 id="blast-modal-title" className="mb-4 text-[28px] font-bold leading-none tracking-[-0.045em] text-text">
+            <h2 id="blast-modal-title" className="mb-4 text-3xl font-bold leading-none tracking-[-0.045em] text-text">
               Blast Email
             </h2>
             <p role="alert" className="text-sm text-error">
@@ -142,7 +142,7 @@ function BlastModal({ load, initialShowRate, initialEmails = '', onClose }) {
       >
         <MotionCard className="w-full max-w-lg" {...preset.modal.card}>
           <div className="mb-1 flex items-start justify-between">
-            <h2 id="blast-modal-title" className="text-[28px] font-bold leading-none tracking-[-0.045em] text-text">
+            <h2 id="blast-modal-title" className="text-3xl font-bold leading-none tracking-[-0.045em] text-text">
               Blast Email
             </h2>
             <button onClick={handleRequestClose} aria-label="Close" className="text-text-muted hover:text-text">
@@ -161,7 +161,7 @@ function BlastModal({ load, initialShowRate, initialEmails = '', onClose }) {
             type="text"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="mb-3 w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+            className="mb-3 w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
           />
 
           <label className="caps mb-1.5 block" htmlFor="blastBody">
@@ -172,7 +172,7 @@ function BlastModal({ load, initialShowRate, initialEmails = '', onClose }) {
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={6}
-            className="mb-2 w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+            className="mb-2 w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
           />
           <label className="mb-4 flex items-center gap-2 text-sm text-text">
             <input type="checkbox" checked={showRate} onChange={handleRateToggle} />
@@ -223,7 +223,7 @@ function BlastModal({ load, initialShowRate, initialEmails = '', onClose }) {
                 {/* Gmail's own brand blue, deliberately not the app's lime accent — matches the original tool's identical choice for this one external-service button. */}
                 <button
                   onClick={handleOpenGmail}
-                  className="rounded-full bg-accent px-5 py-2.5 text-[13px] font-semibold text-accent-ink transition-[scale] duration-300 ease-spring active:scale-95"
+                  className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink transition-[scale] duration-300 ease-spring active:scale-95"
                 >
                   Open in Gmail →
                 </button>

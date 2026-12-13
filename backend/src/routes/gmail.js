@@ -53,7 +53,7 @@ function createGmailRouter(pool, wsHub) {
     await pool.query(
       `INSERT INTO email_accounts (user_id, gmail_address, refresh_token, connected_at)
        VALUES (?, ?, ?, NOW())
-       ON DUPLICATE KEY UPDATE gmail_address = VALUES(gmail_address), refresh_token = VALUES(refresh_token), connected_at = VALUES(connected_at)`,
+       ON DUPLICATE KEY UPDATE gmail_address = VALUES(gmail_address), refresh_token = COALESCE(VALUES(refresh_token), refresh_token), connected_at = VALUES(connected_at)`,
       [req.session.userId, gmailAddress, tokens.refresh_token]
     );
 

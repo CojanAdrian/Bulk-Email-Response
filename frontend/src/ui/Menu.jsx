@@ -67,7 +67,7 @@ function Menu({ label = 'More', items, className = '', buttonClassName = '', chi
           id={id}
           role="menu"
           ariaLabel={label}
-          className="mat min-w-[210px] rounded-[18px] p-1.5 text-[13px] text-text"
+          className="mat min-w-[210px] rounded-panel p-1.5 text-sm text-text"
         >
           {items.map((item, index) => {
             if (item.divider) return <div key={`d${index}`} className="my-1 h-px bg-white/[0.08]" role="separator" />;
@@ -83,12 +83,12 @@ function Menu({ label = 'More', items, className = '', buttonClassName = '', chi
                   setOpen(false);
                   item.onSelect();
                 }}
-                className={`flex w-full items-center justify-between gap-6 rounded-[12px] px-3 py-2 text-left transition-colors disabled:opacity-40 ${
+                className={`flex w-full items-center justify-between gap-6 rounded-card px-3 py-2 text-left transition-colors disabled:opacity-40 ${
                   choiceIndex === active ? 'bg-white/[0.09]' : ''
                 } ${item.tone === 'danger' ? 'text-error' : ''}`}
               >
                 <span>{item.label}</span>
-                {item.hint && <kbd className="font-sans text-[11px] text-text-muted">{item.hint}</kbd>}
+                {item.hint && <kbd className="font-sans text-2xs text-text-muted">{item.hint}</kbd>}
               </button>
             );
           })}

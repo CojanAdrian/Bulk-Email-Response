@@ -26,7 +26,7 @@ function InquiriesMarker({ count, gmailConnected, active }) {
         aria-hidden="true"
         title={`${count} inquir${count === 1 ? 'y' : 'ies'} waiting for review`}
         data-testid="pending-review-badge"
-        className={`rounded-full px-1.5 py-px text-[11px] font-bold tabular-nums ${active ? 'bg-accent-ink text-accent' : 'bg-hot text-black'}`}
+        className={`rounded-full px-1.5 py-px text-2xs font-bold tabular-nums ${active ? 'bg-accent-ink text-accent' : 'bg-hot text-black'}`}
       >
         {count > 99 ? '99+' : count}
       </span>
@@ -62,7 +62,7 @@ function CommandBar({ pendingCount = 0, gmailConnected = null, onSearch }) {
             type="button"
             onClick={() => navigate(path)}
             aria-current={isActive ? 'page' : undefined}
-            className={`relative isolate flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[11px] font-medium transition-colors duration-200 md:min-h-0 md:flex-none md:flex-row md:gap-2 md:px-5 md:py-[11px] md:text-[13.5px] ${
+            className={`relative isolate flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-2xs font-medium transition-colors duration-200 md:min-h-0 md:flex-none md:flex-row md:gap-2 md:px-5 md:py-[11px] md:text-sm ${
               isActive ? 'font-semibold text-accent-ink' : 'text-text-muted hover:text-text'
             }`}
           >
@@ -86,7 +86,7 @@ function CommandBar({ pendingCount = 0, gmailConnected = null, onSearch }) {
           <button
             type="button"
             onClick={onSearch}
-            className="hidden items-center gap-2.5 rounded-full px-4 py-2.5 text-[12.5px] text-text-muted transition-colors hover:bg-white/10 hover:text-text md:flex"
+            className="hidden items-center gap-2.5 rounded-full px-4 py-2.5 text-sm text-text-muted transition-colors hover:bg-white/10 hover:text-text md:flex"
           >
             <SearchIcon className="h-3.5 w-3.5" />
             Search

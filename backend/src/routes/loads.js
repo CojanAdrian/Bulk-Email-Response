@@ -28,6 +28,9 @@ const EDITABLE_FIELDS = [
 ];
 const MONEY_FIELDS = ['target_pay', 'max_pay', 'total_charge'];
 
+// Loads per upload request; the browser splits bigger files.
+const UPLOAD_CHUNK = 200;
+
 const STATUS_VALUES = ['active', 'booked', 'covered'];
 const LOAD_TYPES = ['contract', 'spot'];
 
@@ -111,6 +114,24 @@ function logEvent(db, loadId, userId, kind, detail = null) {
   return db.query('INSERT INTO load_events (load_id, user_id, kind, detail) VALUES (?, ?, ?, ?)', [
     loadId, userId || null, kind, detail === null ? null : String(detail).slice(0, 500),
   ]);
+}
+
+// Remembers which McLeod fields you changed in the app, so the next CSV
+// upload keeps your value (see the upload route).
+async function markEdited(db, ids, fields) {
+  const kept = fields.filter((field) => LOAD_COLUMNS.includes(field) && field !== 'load_number');
+  if (!kept.length || !ids.length) return;
+  const [rows] = await db.query(`SELECT id, edited_fields FROM loads WHERE id IN (${ids.map(() => '?').join(', ')})`, ids);
+  for (const row of rows) {
+    let current = [];
+    try {
+      current = Array.isArray(row.edited_fields) ? row.edited_fields : JSON.parse(row.edited_fields || '[]');
+    } catch {
+      current = [];
+    }
+    const next = [...new Set([...current, ...kept])];
+    if (next.length !== current.length) await db.query('UPDATE loads SET edited_fields = ? WHERE id = ?', [JSON.stringify(next), row.id]);
+  }
 }
 
 const STATUS_WORDS = { active: 'Back to active', booked: 'Booked', covered: 'Covered' };
@@ -389,6 +410,7 @@ function createLoadsRouter(pool, wsHub) {
       if (statusChanged) await logEvent(conn, existing.id, req.session.userId, `status:${body.status}`, STATUS_WORDS[body.status]);
       const edited = EDITABLE_FIELDS.filter((f) => f !== 'status' && body[f] !== undefined);
       if (edited.length) await logEvent(conn, existing.id, req.session.userId, 'edited', edited.join(', ').replace(/_/g, ' '));
+      await markEdited(conn, [existing.id], edited);
     });
     const [rows] = await pool.query('SELECT * FROM loads WHERE id = ?', [existing.id]);
     const load = presentLoad(rows[0]);
@@ -511,13 +533,21 @@ function createLoadsRouter(pool, wsHub) {
     res.json({ updated: affected });
   }));
 
+  // Saves a McLeod CSV, in parts of up to UPLOAD_CHUNK loads (the browser
+  // sends a 500-load file as several requests). Rows sharing the same
+  // columns go in one multi-row statement. A field you changed in the app
+  // (edited_fields) is kept: a re-upload does not put McLeod's value back.
   router.post('/upload', asyncHandler(async (req, res) => {
     const { loads } = req.body;
     if (!Array.isArray(loads)) {
       return res.status(400).json({ error: 'loads must be an array' });
     }
+    if (loads.length > UPLOAD_CHUNK) {
+      return res.status(400).json({ error: `Send at most ${UPLOAD_CHUNK} loads per request.` });
+    }
 
     const userId = req.session.userId;
+    const rows = loads.map(normalizeLoadBody).filter((load) => load && load.load_number !== undefined && load.load_number !== null && String(load.load_number).trim() !== '');
     let inserted = 0;
     let updated = 0;
 
@@ -525,59 +555,63 @@ function createLoadsRouter(pool, wsHub) {
     try {
       await connection.beginTransaction();
 
-      // Determine which load_numbers already exist up front, rather than
-      // inferring insert-vs-update from MySQL's affectedRows. MySQL reports
-      // affectedRows === 1 both for a genuine new-row insert AND for an
-      // ON DUPLICATE KEY UPDATE that matches an existing row but changes no
-      // column values (a no-op re-upload of unchanged data) — only an
-      // actual value change reports 2. Relying on affectedRows alone would
-      // misclassify unchanged re-uploads as "inserted". Scoped to the
-      // current user, since load_number is only unique per-user.
-      const loadNumbers = loads.map((load) => load.load_number).filter((n) => n !== undefined && n !== null);
+      // Which numbers exist already decides "new" vs "updated" (MySQL's
+      // affectedRows cannot tell an unchanged update from an insert).
+      const numbers = [...new Set(rows.map((load) => String(load.load_number)))];
       const existing = new Set();
-      if (loadNumbers.length) {
-        const placeholders = loadNumbers.map(() => '?').join(', ');
+      if (numbers.length) {
         const [existingRows] = await connection.query(
-          `SELECT load_number FROM loads WHERE user_id = ? AND load_number IN (${placeholders})`,
-          [userId, ...loadNumbers]
+          `SELECT load_number FROM loads WHERE user_id = ? AND load_number IN (${numbers.map(() => '?').join(', ')})`,
+          [userId, ...numbers]
         );
-        existingRows.forEach((row) => existing.add(row.load_number));
+        existingRows.forEach((row) => existing.add(String(row.load_number)));
       }
 
-      for (const rawLoad of loads) {
-        const load = normalizeLoadBody(rawLoad);
-        const columns = [...LOAD_COLUMNS.filter((col) => load[col] !== undefined), 'user_id'];
-        const placeholders = columns.map(() => '?').join(', ');
-        const values = [...LOAD_COLUMNS.filter((col) => load[col] !== undefined).map((col) => load[col]), userId];
-        // Deliberately excludes both load_number (identifies the row) and
-        // user_id (must never change on a re-upload — ownership can't be
-        // transferred by someone else uploading the same load_number, since
-        // load_number is only unique per-user anyway).
-        // If the load has no fields besides load_number, there's nothing to
-        // update on a re-upload -- fall back to a harmless no-op assignment
-        // instead of emitting an empty (invalid) UPDATE clause.
-        const updateColumns = columns.filter((col) => col !== 'load_number' && col !== 'user_id');
+      // The last row wins when a file lists the same load twice.
+      const byNumber = new Map(rows.map((load) => [String(load.load_number), load]));
+      const groups = new Map();
+      for (const load of byNumber.values()) {
+        const columns = LOAD_COLUMNS.filter((col) => load[col] !== undefined);
+        const signature = columns.join(',');
+        if (!groups.has(signature)) groups.set(signature, { columns, loads: [] });
+        groups.get(signature).loads.push(load);
+      }
+      for (const { columns, loads: group } of groups.values()) {
+        const allColumns = [...columns, 'user_id'];
+        const updateColumns = columns.filter((col) => col !== 'load_number');
         const updateClause = updateColumns.length
-          ? updateColumns.map((col) => `${col} = VALUES(${col})`).join(', ')
+          ? updateColumns
+              .map((col) => `${col} = IF(JSON_CONTAINS(COALESCE(edited_fields, JSON_ARRAY()), JSON_QUOTE('${col}')), ${col}, VALUES(${col}))`)
+              .join(', ')
           : 'load_number = VALUES(load_number)';
-
+        const rowSql = `(${allColumns.map(() => '?').join(', ')})`;
+        const values = [];
+        for (const load of group) values.push(...columns.map((col) => load[col]), userId);
         await connection.query(
-          `INSERT INTO loads (${columns.join(', ')}) VALUES (${placeholders})
+          `INSERT INTO loads (${allColumns.join(', ')}) VALUES ${group.map(() => rowSql).join(', ')}
            ON DUPLICATE KEY UPDATE ${updateClause}`,
           values
         );
-        if (existing.has(load.load_number)) {
-          updated += 1;
-        } else {
-          inserted += 1;
-          existing.add(load.load_number);
-          const [[row]] = await connection.query('SELECT id FROM loads WHERE user_id = ? AND load_number = ?', [userId, load.load_number]);
-          if (row) await logEvent(connection, row.id, userId, 'imported', 'From McLeod');
+      }
+
+      const fresh = [...byNumber.keys()].filter((number) => !existing.has(number));
+      inserted = fresh.length;
+      updated = byNumber.size - fresh.length;
+      if (fresh.length) {
+        const [newRows] = await connection.query(
+          `SELECT id FROM loads WHERE user_id = ? AND load_number IN (${fresh.map(() => '?').join(', ')})`,
+          [userId, ...fresh]
+        );
+        if (newRows.length) {
+          await connection.query(
+            `INSERT INTO load_events (load_id, user_id, kind, detail) VALUES ${newRows.map(() => "(?, ?, 'imported', 'From McLeod')").join(', ')}`,
+            newRows.flatMap((row) => [row.id, userId])
+          );
         }
       }
 
       await connection.commit();
-      emitChange(req, [userId], {});
+      if (!req.body.more) emitChange(req, [userId], {});
       res.json({ inserted, updated });
     } catch (err) {
       await connection.rollback();
@@ -587,7 +621,18 @@ function createLoadsRouter(pool, wsHub) {
     }
   }));
 
+  // After a full upload: your active loads that were not in the file.
+  // McLeod no longer lists them, so they were probably covered elsewhere;
+  // the screen offers to mark them covered (with Undo).
+  router.post('/missing-from-upload', asyncHandler(async (req, res) => {
+    const numbers = Array.isArray(req.body.load_numbers) ? req.body.load_numbers.map(String) : [];
+    if (!numbers.length) return res.json({ loads: [] });
+    const seen = new Set(numbers);
+    const [active] = await pool.query("SELECT id, load_number, origin_city, origin_state, dest_city, dest_state FROM loads WHERE user_id = ? AND status = 'active'", [req.session.userId]);
+    res.json({ loads: active.filter((load) => !seen.has(String(load.load_number))) });
+  }));
+
   return router;
 }
 
-module.exports = { createLoadsRouter, LOAD_COLUMNS };
+module.exports = { createLoadsRouter, LOAD_COLUMNS, EDITABLE_FIELDS, markEdited, normalizeLoadBody, UPLOAD_CHUNK };

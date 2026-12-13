@@ -55,7 +55,7 @@ function CustomerField({ id = 'customer', value, onChange, label = 'Customer', c
         onChange={(e) => onChange(e.target.value)}
         autoComplete="off"
         placeholder="e.g. ALDI, Inc"
-        className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
+        className="w-full rounded-xl border px-3.5 py-2.5 text-sm text-text transition-colors"
       />
       <datalist id={listId}>
         {names.map((name) => (

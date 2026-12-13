@@ -18,7 +18,8 @@ export function rejectInquiry(id) {
 }
 
 export function bulkSendInquiries(items) {
-  return post('/api/inquiries/bulk-send', { items });
+  // Each reply takes a few seconds to go out through Gmail.
+  return post('/api/inquiries/bulk-send', { items }, { timeoutMs: 20000 + items.length * 8000 });
 }
 
 export function bulkRejectInquiries(ids) {

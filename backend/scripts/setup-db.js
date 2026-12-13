@@ -414,6 +414,8 @@ async function migrateSchema(databaseName) {
     );
     if (rows[0].count === 0) await conn.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   }
+  // McLeod fields changed in the app, kept when the CSV is uploaded again.
+  await addColumn('loads', 'edited_fields', 'JSON NULL');
   // Gmail health: when the last check finished well, and the last error.
   await addColumn('email_accounts', 'poll_ok_at', 'DATETIME NULL');
   await addColumn('email_accounts', 'poll_error', 'TEXT NULL');

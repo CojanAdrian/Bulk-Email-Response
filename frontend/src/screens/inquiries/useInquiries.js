@@ -54,7 +54,10 @@ export function useInquiries(refreshKey) {
       next.set(inquiry.id, { ...(prev.get(inquiry.id) || {}), ...inquiry });
       return next;
     });
-    if (inquiry.reply_status && inquiry.reply_status !== 'pending_review') {
+    // An inquiry can also start waiting (AI or you matched it to a load).
+    if (inquiry.reply_status === 'pending_review') {
+      setQueueIds((prev) => (prev.has(inquiry.id) ? prev : new Set(prev).add(inquiry.id)));
+    } else if (inquiry.reply_status) {
       setQueueIds((prev) => {
         if (!prev.has(inquiry.id)) return prev;
         const next = new Set(prev);
@@ -77,14 +80,30 @@ export function useInquiries(refreshKey) {
     const offUpdated = subscribe('inquiry:updated', (inquiry) => {
       if (inquiry) replace(inquiry);
     });
+    // A load booked, covered or deleted: its waiting inquiries cannot be
+    // answered any more, so fetch the queue again.
+    let timer = null;
+    const offLoads = subscribe('load:changed', () => {
+      clearTimeout(timer);
+      timer = setTimeout(reload, 1500);
+    });
     return () => {
       offNew();
       offUpdated();
+      offLoads();
+      clearTimeout(timer);
     };
-  }, [replace]);
+  }, [replace, reload]);
 
   const all = useMemo(() => [...byId.values()].sort(newestFirst), [byId]);
-  const queue = useMemo(() => all.filter((inquiry) => queueIds.has(inquiry.id) && inquiry.reply_status === 'pending_review'), [all, queueIds]);
+  const queue = useMemo(
+    () =>
+      all.filter(
+        (inquiry) =>
+          queueIds.has(inquiry.id) && inquiry.reply_status === 'pending_review' && (!inquiry.matched_load_status || inquiry.matched_load_status === 'active')
+      ),
+    [all, queueIds]
+  );
 
   return { all, queue, status, error, reload, replace };
 }
