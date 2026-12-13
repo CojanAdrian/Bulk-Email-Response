@@ -66,13 +66,24 @@ describe('Gemini calls', () => {
     expect(JSON.parse(global.fetch.mock.calls[0][1].body).contents[0].parts[0].text).toContain('notes: 1p1d / $38 LUMP AT DEL');
   });
 
-  test('the draft is the standard reply plus the carrier notes from the comment', async () => {
-    global.fetch = jest.fn(() => reply(200, answerBody('{"lines": ["Requires a food grade trailer and PPE."]}')));
-    const text = await ai.draftReply({ subject: 's', body: 'b' }, 'PU: East Brunswick, NJ\nWeight: 35,000 lbs', { comment: 'PPE/ FOOD GRADE / MUST CHECK IN WITH TPF#/ -250 PENALTY / LATE FEE AT PU' });
-    expect(text).toBe('PU: East Brunswick, NJ\nWeight: 35,000 lbs\nRequires a food grade trailer and PPE.');
+  test('an instruction in the comment is copied word for word', async () => {
+    global.fetch = jest.fn(() => reply(200, answerBody('{"keep": [1], "tags": null}')));
+    const text = await ai.draftReply({}, 'PU: Chicago, IL', { comment: '1P1D - PICKUP LOADED DELIVER AND BRING EMPTY' });
+    expect(text).toBe('PU: Chicago, IL\n1P1D - PICKUP LOADED DELIVER AND BRING EMPTY');
+  });
+
+  test('tags become one sentence and broker-only parts never reach the carrier', async () => {
+    global.fetch = jest.fn(() => reply(200, answerBody('{"keep": [], "tags": "Requires a food grade trailer and PPE."}')));
+    const text = await ai.draftReply({}, 'PU: East Brunswick, NJ', { comment: 'PPE/ FOOD GRADE / MUST CHECK IN WITH TPF#/ -250 PENALTY / LATE FEE AT PU' });
+    expect(text).toBe('PU: East Brunswick, NJ\nRequires a food grade trailer and PPE.');
     const prompt = JSON.parse(global.fetch.mock.calls[0][1].body).contents[0].parts[0].text;
-    expect(prompt).toContain('PPE/ FOOD GRADE / MUST CHECK IN WITH TPF#/ -250 PENALTY / LATE FEE AT PU');
-    expect(prompt).toMatch(/penalties/);
+    expect(prompt).not.toMatch(/PENALTY|LATE FEE|TPF/);
+  });
+
+  test('AI cannot slip a broker-only part in by number', async () => {
+    global.fetch = jest.fn(() => reply(200, answerBody('{"keep": [1, 2, 3], "tags": null}')));
+    const text = await ai.draftReply({}, 'PU: X', { comment: 'DRIVER MUST BRING LOAD BARS / NO PENALTY HERE / -250 PENALTY' });
+    expect(text).toBe('PU: X\nDRIVER MUST BRING LOAD BARS');
   });
 
   test('a load with no comment gets no AI draft and no AI call', async () => {

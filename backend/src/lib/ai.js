@@ -139,33 +139,55 @@ ${String(body || '').slice(0, 3000)}`
   };
 }
 
+// Parts of a planning comment that are for the broker only, whatever AI
+// says: penalties, fees, charges, check-in codes, "do not post".
+const BROKER_ONLY = /penalt|\bfees?\b|\bfines?\b|charge|\btpf\b|check[\s-]?in|do\s*n[o']?t\s+post|\bpo\s?#|\bref\s?#|contact|\bcall\b/i;
+
+// The comment cut at "/", ";", "|" or line breaks ("1P1D - PICKUP..." stays
+// one part: a dash is not a cut).
+function commentParts(comment) {
+  return String(comment || '')
+    .split(/[/;|\n]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+// A short tag ("PPE", "FOOD GRADE", "15 STRAPS") rather than an instruction.
+const isTag = (part) => part.split(/\s+/).length <= 2;
+
 // The reply to a carrier: the load's standard reply exactly as it is,
-// followed by what the carrier needs to know from the planning comment,
-// rewritten as short plain sentences ("Requires a food grade trailer and
-// PPE."). Notes meant only for the broker (penalties, late fees, check-in
-// codes, "do not post cities") are left out. AI writes nothing else.
+// followed by what the carrier needs from the planning comment. A part that
+// is already an instruction is copied word for word, same capitals ("1P1D -
+// PICKUP LOADED DELIVER AND BRING EMPTY"). Short tags are put together in
+// one plain sentence ("Requires a food grade trailer and PPE."). Notes for
+// the broker only are left out. AI only decides what is for the carrier
+// and words the tags; the copied parts never pass through it.
 async function draftReply(_email, standardReply, load) {
-  const comment = load.comment ? String(load.comment).replace(/\s+/g, ' ').trim().slice(0, 600) : '';
   const standard = String(standardReply || '').trimEnd();
-  // No comment: nothing to add, the standard reply stays as it is.
-  if (!comment) return null;
+  const parts = commentParts(load.comment).filter((part) => !BROKER_ONLY.test(part));
+  if (!parts.length) return null;
+  const numbered = parts.map((part, i) => `${i + 1}. ${part}${isTag(part) ? ' (tag)' : ''}`).join('\n');
   const out = await generate(
-    `A freight broker's load has this planning comment, written in shorthand for the broker:
-"${comment}"
-Pick out only what a carrier needs to know to take the load, and rewrite it as short, plain sentences, merged where they belong together. Example: "PPE / FOOD GRADE" becomes "Requires a food grade trailer and PPE."
-Keep: equipment and trailer needs (food grade, straps, tarps, chains, load bars, team, hazmat, temperature), PPE, number of picks and drops (1p1d = 1 pick, 1 drop), lumper and who pays it, appointments and hours, anything the driver must bring or do at the dock.
-Leave out anything that is for the broker only: penalties, fines, late fees, charges to the carrier, check-in codes or numbers to call (TPF#, PO#, reference codes), "do not post" instructions, customer contacts, internal codes, and anything you cannot understand.
-Reply with JSON only: {"lines": [string]}. An empty list when nothing is for the carrier.`,
-    { maxTokens: 512 }
+    `A freight broker's load has these planning-comment parts, written in shorthand for the broker:
+${numbered}
+Decide which parts a carrier needs to know to take the load: equipment and trailer needs (food grade, straps, tarps, chains, load bars, team, hazmat, temperature), PPE, picks and drops, lumper, appointments, what the driver must bring or do. Parts for the broker only (penalties, fees, codes, contacts, internal notes) or that you cannot understand are left out.
+Reply with JSON only: {"keep": [numbers of the parts NOT marked (tag) to show the carrier], "tags": string|null}
+- keep: those parts are shown exactly as written; do not rewrite them.
+- tags: the parts marked (tag) that the carrier needs, put together in one short plain sentence, e.g. "PPE" and "FOOD GRADE" become "Requires a food grade trailer and PPE.", "1P1D" becomes "1 pick, 1 drop.", "15 STRAPS" becomes "15 straps needed.". null when none.`,
+    { maxTokens: 256 }
   );
   if (!out) return null;
-  const lines = Array.isArray(out.lines) ? out.lines.map((line) => String(line).trim()).filter(Boolean).slice(0, 8) : [];
-  return [standard, ...lines].filter(Boolean).join('\n') || null;
+  const keep = new Set((Array.isArray(out.keep) ? out.keep : []).map(Number));
+  const kept = parts.filter((part, i) => !isTag(part) && keep.has(i + 1));
+  const tags = out.tags ? String(out.tags).trim() : '';
+  const lines = [...(tags ? [tags] : []), ...kept];
+  if (!lines.length) return null;
+  return [standard, ...lines].filter(Boolean).join('\n');
 }
 
 // Drafts written an older way are hidden and written again (see
-// aiInquiry.js). 3: standard reply + carrier notes only.
-const DRAFT_VERSION = 3;
+// aiInquiry.js). 4: standard reply + comment parts copied as written.
+const DRAFT_VERSION = 4;
 
 // Answers a question about the user's own data from the rows given.
 async function answer(question, facts) {
@@ -229,4 +251,4 @@ ${loads.map(line).join('\n')}`,
   };
 }
 
-module.exports = { configured, problem, readInquiry, draftReply, answer, planLoadEdits, DRAFT_VERSION };
+module.exports = { configured, problem, readInquiry, draftReply, answer, planLoadEdits, DRAFT_VERSION, commentParts };
