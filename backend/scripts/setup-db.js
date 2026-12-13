@@ -490,7 +490,7 @@ async function migrateSchema(databaseName) {
   `);
   // What kind of email AI took it for: inquiry, marketing, notification, other.
   await addColumn('ai_reads', 'kind', 'VARCHAR(20) NULL');
-  // How the draft was written (2: the planning comment is always in it).
+  // How the draft was written (see DRAFT_VERSION in src/lib/ai.js).
   await addColumn('ai_reads', 'draft_v', 'TINYINT NULL');
 
   for (const table of ['loads', 'carrier_lane_history']) {

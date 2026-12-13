@@ -20,7 +20,7 @@ const INQUIRY_JOIN_FIELDS = `
     l.distance AS matched_load_distance, l.status AS matched_load_status,
     l.origin_lat AS matched_load_origin_lat, l.origin_lng AS matched_load_origin_lng, l.hold_reason AS matched_load_hold_reason, l.load_type AS matched_load_load_type,
     ai.load_id AS ai_load_id, ai.mc AS ai_mc, ai.offer AS ai_offer, ai.truck AS ai_truck, ai.empty_at AS ai_empty_at,
-    ai.question AS ai_question, IF(ai.draft_v >= 2, ai.draft, NULL) AS ai_draft, ai.kind AS ai_kind`;
+    ai.question AS ai_question, IF(ai.draft_v >= 3, ai.draft, NULL) AS ai_draft, ai.kind AS ai_kind`;
 
 // The joins INQUIRY_JOIN_FIELDS reads from.
 const INQUIRY_JOINS = `

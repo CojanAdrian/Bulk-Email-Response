@@ -66,17 +66,18 @@ describe('Gemini calls', () => {
     expect(JSON.parse(global.fetch.mock.calls[0][1].body).contents[0].parts[0].text).toContain('notes: 1p1d / $38 LUMP AT DEL');
   });
 
-  test('the draft always carries the planning comment, translated', async () => {
-    global.fetch = jest.fn(() => reply(200, answerBody('{"notes": ["1 pick, 1 drop", "Lumper $38 at delivery", "15 straps needed"], "answer": "What rate do you need?"}')));
-    const text = await ai.draftReply({ subject: 's', body: 'b' }, 'PU: Bartlett, IL\nWeight: 40,000 lbs', { comment: '1p1d / $38 LUMP AT DEL / FGT / 15 STRAPS', target_pay: 2000 }, false);
-    expect(text).toBe('PU: Bartlett, IL\nWeight: 40,000 lbs\n1 pick, 1 drop\nLumper $38 at delivery\n15 straps needed\n\nWhat rate do you need?');
+  test('the draft is the standard reply plus the carrier notes from the comment', async () => {
+    global.fetch = jest.fn(() => reply(200, answerBody('{"lines": ["Requires a food grade trailer and PPE."]}')));
+    const text = await ai.draftReply({ subject: 's', body: 'b' }, 'PU: East Brunswick, NJ\nWeight: 35,000 lbs', { comment: 'PPE/ FOOD GRADE / MUST CHECK IN WITH TPF#/ -250 PENALTY / LATE FEE AT PU' });
+    expect(text).toBe('PU: East Brunswick, NJ\nWeight: 35,000 lbs\nRequires a food grade trailer and PPE.');
     const prompt = JSON.parse(global.fetch.mock.calls[0][1].body).contents[0].parts[0].text;
-    expect(prompt).toContain('1p1d / $38 LUMP AT DEL / FGT / 15 STRAPS');
+    expect(prompt).toContain('PPE/ FOOD GRADE / MUST CHECK IN WITH TPF#/ -250 PENALTY / LATE FEE AT PU');
+    expect(prompt).toMatch(/penalties/);
   });
 
-  test('if AI leaves the comment out, it goes in as written', async () => {
-    global.fetch = jest.fn(() => reply(200, answerBody('{"notes": [], "answer": "What rate do you need?"}')));
-    const text = await ai.draftReply({ subject: 's', body: 'b' }, 'PU: Bartlett, IL', { comment: '1p1d / $38 LUMP AT DEL', target_pay: null }, false);
-    expect(text).toContain('Notes: 1p1d / $38 LUMP AT DEL');
+  test('a load with no comment gets no AI draft and no AI call', async () => {
+    global.fetch = jest.fn();
+    expect(await ai.draftReply({}, 'PU: Bartlett, IL', { comment: null })).toBeNull();
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 });

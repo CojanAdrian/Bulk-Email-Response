@@ -139,41 +139,33 @@ ${String(body || '').slice(0, 3000)}`
   };
 }
 
-// The reply to a carrier: the load's standard lines, then the planning
-// comment (lumper, straps, stops) in plain words, then an answer to what
-// they asked. The comment lines are put in by this code, not left to the
-// model, so they are always there; AI only translates the shorthand and
-// writes the answer. If AI does not translate it, the comment goes in as
-// written.
-async function draftReply({ subject, body }, standardReply, load, showRate) {
+// The reply to a carrier: the load's standard reply exactly as it is,
+// followed by what the carrier needs to know from the planning comment,
+// rewritten as short plain sentences ("Requires a food grade trailer and
+// PPE."). Notes meant only for the broker (penalties, late fees, check-in
+// codes, "do not post cities") are left out. AI writes nothing else.
+async function draftReply(_email, standardReply, load) {
   const comment = load.comment ? String(load.comment).replace(/\s+/g, ' ').trim().slice(0, 600) : '';
+  const standard = String(standardReply || '').trimEnd();
+  // No comment: nothing to add, the standard reply stays as it is.
+  if (!comment) return null;
   const out = await generate(
-    `You help a freight broker answer a carrier's email about a load. Reply with JSON only:
-{"notes": [string], "answer": string}
-${
-  comment
-    ? `- notes: the load's planning comment below, rewritten as short plain lines a carrier understands, one fact per line, e.g. "1 pick, 1 drop", "Lumper $38 at delivery", "15 straps needed". Spell out shorthand you are sure of (1p1d = 1 pick, 1 drop; LUMP = lumper; DEL = delivery; PU = pickup; FGT = freight). Keep anything you are not sure of exactly as written. Leave out only what is clearly a note to the broker (a customer contact, an internal code).
-Planning comment: "${comment}"`
-    : '- notes: []'
-}
-- answer: one or two short sentences answering the carrier's question from the facts below. ${showRate ? `You may offer $${load.target_pay}, never more.` : 'Do not state a rate; ask what rate they need.'} If the facts do not answer their question, say you will check. Never invent facts.
-Load facts:
-${standardReply}
-Carrier's email:
-Subject: ${subject}
-${String(body || '').slice(0, 2000)}`,
-    { maxTokens: 1024 }
+    `A freight broker's load has this planning comment, written in shorthand for the broker:
+"${comment}"
+Pick out only what a carrier needs to know to take the load, and rewrite it as short, plain sentences, merged where they belong together. Example: "PPE / FOOD GRADE" becomes "Requires a food grade trailer and PPE."
+Keep: equipment and trailer needs (food grade, straps, tarps, chains, load bars, team, hazmat, temperature), PPE, number of picks and drops (1p1d = 1 pick, 1 drop), lumper and who pays it, appointments and hours, anything the driver must bring or do at the dock.
+Leave out anything that is for the broker only: penalties, fines, late fees, charges to the carrier, check-in codes or numbers to call (TPF#, PO#, reference codes), "do not post" instructions, customer contacts, internal codes, and anything you cannot understand.
+Reply with JSON only: {"lines": [string]}. An empty list when nothing is for the carrier.`,
+    { maxTokens: 512 }
   );
   if (!out) return null;
-  let notes = Array.isArray(out.notes) ? out.notes.map((line) => String(line).trim()).filter(Boolean).slice(0, 12) : [];
-  if (comment && !notes.length) notes = [`Notes: ${comment}`];
-  const answerText = out.answer ? String(out.answer).trim() : '';
-  return [String(standardReply).trimEnd(), ...notes, ...(answerText ? ['', answerText] : [])].join('\n');
+  const lines = Array.isArray(out.lines) ? out.lines.map((line) => String(line).trim()).filter(Boolean).slice(0, 8) : [];
+  return [standard, ...lines].filter(Boolean).join('\n') || null;
 }
 
-// Drafts made before draftReply put the comment in itself are hidden and
-// written again (see aiInquiry.js).
-const DRAFT_VERSION = 2;
+// Drafts written an older way are hidden and written again (see
+// aiInquiry.js). 3: standard reply + carrier notes only.
+const DRAFT_VERSION = 3;
 
 // Answers a question about the user's own data from the rows given.
 async function answer(question, facts) {
