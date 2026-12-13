@@ -66,11 +66,17 @@ describe('Gemini calls', () => {
     expect(JSON.parse(global.fetch.mock.calls[0][1].body).contents[0].parts[0].text).toContain('notes: 1p1d / $38 LUMP AT DEL');
   });
 
-  test('the draft is asked to include the planning comment', async () => {
-    global.fetch = jest.fn(() => reply(200, answerBody('Hi, lumper $38 at delivery.')));
-    const text = await ai.draftReply({ subject: 's', body: 'b' }, 'PU: Dallas', { comment: '1p1d / $38 LUMP AT DEL / FGT / 15 STRAPS', target_pay: 2000 }, false);
-    expect(text).toBe('Hi, lumper $38 at delivery.');
+  test('the draft always carries the planning comment, translated', async () => {
+    global.fetch = jest.fn(() => reply(200, answerBody('{"notes": ["1 pick, 1 drop", "Lumper $38 at delivery", "15 straps needed"], "answer": "What rate do you need?"}')));
+    const text = await ai.draftReply({ subject: 's', body: 'b' }, 'PU: Bartlett, IL\nWeight: 40,000 lbs', { comment: '1p1d / $38 LUMP AT DEL / FGT / 15 STRAPS', target_pay: 2000 }, false);
+    expect(text).toBe('PU: Bartlett, IL\nWeight: 40,000 lbs\n1 pick, 1 drop\nLumper $38 at delivery\n15 straps needed\n\nWhat rate do you need?');
     const prompt = JSON.parse(global.fetch.mock.calls[0][1].body).contents[0].parts[0].text;
     expect(prompt).toContain('1p1d / $38 LUMP AT DEL / FGT / 15 STRAPS');
+  });
+
+  test('if AI leaves the comment out, it goes in as written', async () => {
+    global.fetch = jest.fn(() => reply(200, answerBody('{"notes": [], "answer": "What rate do you need?"}')));
+    const text = await ai.draftReply({ subject: 's', body: 'b' }, 'PU: Bartlett, IL', { comment: '1p1d / $38 LUMP AT DEL', target_pay: null }, false);
+    expect(text).toContain('Notes: 1p1d / $38 LUMP AT DEL');
   });
 });

@@ -139,32 +139,41 @@ ${String(body || '').slice(0, 3000)}`
   };
 }
 
-// A reply that answers the carrier's actual question, built on the
-// standard reply text plus the load's planning comment (lumper, straps,
-// tarps and the like), never inventing facts the load does not have.
+// The reply to a carrier: the load's standard lines, then the planning
+// comment (lumper, straps, stops) in plain words, then an answer to what
+// they asked. The comment lines are put in by this code, not left to the
+// model, so they are always there; AI only translates the shorthand and
+// writes the answer. If AI does not translate it, the comment goes in as
+// written.
 async function draftReply({ subject, body }, standardReply, load, showRate) {
-  const notes = load.comment ? String(load.comment).trim().slice(0, 600) : '';
+  const comment = load.comment ? String(load.comment).replace(/\s+/g, ' ').trim().slice(0, 600) : '';
   const out = await generate(
-    `You are a freight broker answering a carrier's email. Write the reply body only (no subject, no signature), short and plain.
-Start from this standard reply, which lists the load's facts, and keep its lines:
----
-${standardReply}
----
+    `You help a freight broker answer a carrier's email about a load. Reply with JSON only:
+{"notes": [string], "answer": string}
 ${
-  notes
-    ? `The load's planning comment, in the broker's shorthand: "${notes}"
-Add what a carrier needs to know from it (stops, lumper and who pays it, straps, tarps, team, hazmat, appointments, equipment needs) as short plain lines after the facts. Spell out shorthand you are sure of (1p1d = 1 pick, 1 drop; LUMP = lumper); keep anything unclear exactly as written. Leave out notes that are only for the broker.
-`
-    : ''
-}${showRate ? `The rate you can offer is $${load.target_pay}. Never offer more.` : 'Do not state any rate; ask what rate they need.'}
-Answer the carrier's question if the facts above answer it; if they do not, say you will check. Never invent facts.
+  comment
+    ? `- notes: the load's planning comment below, rewritten as short plain lines a carrier understands, one fact per line, e.g. "1 pick, 1 drop", "Lumper $38 at delivery", "15 straps needed". Spell out shorthand you are sure of (1p1d = 1 pick, 1 drop; LUMP = lumper; DEL = delivery; PU = pickup; FGT = freight). Keep anything you are not sure of exactly as written. Leave out only what is clearly a note to the broker (a customer contact, an internal code).
+Planning comment: "${comment}"`
+    : '- notes: []'
+}
+- answer: one or two short sentences answering the carrier's question from the facts below. ${showRate ? `You may offer $${load.target_pay}, never more.` : 'Do not state a rate; ask what rate they need.'} If the facts do not answer their question, say you will check. Never invent facts.
+Load facts:
+${standardReply}
 Carrier's email:
 Subject: ${subject}
 ${String(body || '').slice(0, 2000)}`,
-    { json: false, maxTokens: 1024 }
+    { maxTokens: 1024 }
   );
-  return out && out.text ? out.text : null;
+  if (!out) return null;
+  let notes = Array.isArray(out.notes) ? out.notes.map((line) => String(line).trim()).filter(Boolean).slice(0, 12) : [];
+  if (comment && !notes.length) notes = [`Notes: ${comment}`];
+  const answerText = out.answer ? String(out.answer).trim() : '';
+  return [String(standardReply).trimEnd(), ...notes, ...(answerText ? ['', answerText] : [])].join('\n');
 }
+
+// Drafts made before draftReply put the comment in itself are hidden and
+// written again (see aiInquiry.js).
+const DRAFT_VERSION = 2;
 
 // Answers a question about the user's own data from the rows given.
 async function answer(question, facts) {
@@ -228,4 +237,4 @@ ${loads.map(line).join('\n')}`,
   };
 }
 
-module.exports = { configured, problem, readInquiry, draftReply, answer, planLoadEdits };
+module.exports = { configured, problem, readInquiry, draftReply, answer, planLoadEdits, DRAFT_VERSION };

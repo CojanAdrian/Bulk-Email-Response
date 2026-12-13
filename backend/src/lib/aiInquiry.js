@@ -37,10 +37,10 @@ async function readWithAi(pool, inquiry, { auto = false } = {}) {
   if (!read && !draft) return null;
 
   await pool.query(
-    `INSERT INTO ai_reads (inquiry_id, load_id, mc, offer, truck, empty_at, question, draft, model, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO ai_reads (inquiry_id, load_id, mc, offer, truck, empty_at, question, draft, model, kind, draft_v) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE load_id = VALUES(load_id), mc = VALUES(mc), offer = VALUES(offer), truck = VALUES(truck),
-       empty_at = VALUES(empty_at), question = VALUES(question), draft = VALUES(draft), model = VALUES(model), kind = VALUES(kind)`,
-    [inquiry.id, read?.load_id ?? null, read?.mc ?? null, read?.offer ?? null, read?.truck ?? null, read?.empty_at ?? null, read?.question ?? null, draft, read?.model ?? null, read?.kind ?? null]
+       empty_at = VALUES(empty_at), question = VALUES(question), draft = VALUES(draft), model = VALUES(model), kind = VALUES(kind), draft_v = VALUES(draft_v)`,
+    [inquiry.id, read?.load_id ?? null, read?.mc ?? null, read?.offer ?? null, read?.truck ?? null, read?.empty_at ?? null, read?.question ?? null, draft, read?.model ?? null, read?.kind ?? null, draft ? ai.DRAFT_VERSION : null]
   );
 
   const open = inquiry.reply_status === 'none' || inquiry.reply_status === 'pending_review';
@@ -70,10 +70,11 @@ async function readUnsureInquiries(pool, userId, wsHub) {
     if (!(await aiAllowed(pool, userId))) return 0;
     const [rows] = await pool.query(
       `SELECT ei.* FROM email_inquiries ei LEFT JOIN ai_reads ai ON ai.inquiry_id = ei.id
-       WHERE ei.user_id = ? AND ai.inquiry_id IS NULL AND ei.reply_status IN ('none', 'pending_review')
-         AND ei.match_tier NOT IN ('load_number', 'offer', 'manual') AND ei.received_at >= NOW() - INTERVAL 3 DAY
+       WHERE ei.user_id = ? AND ei.reply_status IN ('none', 'pending_review') AND ei.received_at >= NOW() - INTERVAL 3 DAY
+         AND ((ai.inquiry_id IS NULL AND ei.match_tier NOT IN ('load_number', 'offer', 'manual'))
+           OR (ai.draft IS NOT NULL AND (ai.draft_v IS NULL OR ai.draft_v < ?) AND ei.reply_status = 'pending_review'))
        ORDER BY ei.received_at DESC LIMIT ?`,
-      [userId, AUTO_BATCH]
+      [userId, ai.DRAFT_VERSION, AUTO_BATCH]
     );
     let done = 0;
     for (const inquiry of rows) {
