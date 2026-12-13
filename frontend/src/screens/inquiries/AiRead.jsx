@@ -52,34 +52,41 @@ export function aiFields(inquiry) {
   };
 }
 
+function chipText(source) {
+  if (source.key === 'mc') return `MC ${source.value}`;
+  if (source.key === 'offer') return `offers ${formatMoney(source.value)}`;
+  if (source.key === 'emptyAt') return `empty ${source.value}`;
+  if (source.key === 'question') return `asks: ${source.value}`;
+  return String(source.value);
+}
+
 // What AI read in the carrier's email (their MC, offer, truck, when and
 // where they are empty, what they ask), shown beside the normal match.
-// The read only runs when you press the button: nothing goes to Google
-// on its own.
-function AiRead({ inquiry, read, onRead, onUseLoad, waiting }) {
+// Each item is a chip in the colour of its mark in the email above (see
+// SourceText); point at one and its mark lights up. One AI made up rather
+// than found says "not in email". The read only runs when you press the
+// button: nothing goes to Google on its own.
+function AiRead({ inquiry, read, sources = [], active = null, onActive, onBusyChange, onRead, onUseLoad, waiting }) {
   const available = useAiAvailable();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
   function run() {
     setBusy(true);
+    onBusyChange?.(true);
     setError(null);
     readInquiryWithAi(inquiry.id)
       .then((updated) => onRead(updated))
       .catch((err) => setError(err.message || 'AI did not answer.'))
-      .finally(() => setBusy(false));
+      .finally(() => {
+        setBusy(false);
+        onBusyChange?.(false);
+      });
   }
 
   if (!read && (!available || !waiting)) return null;
   const otherLoad = read?.loadId && inquiry.matched_load_id && Number(read.loadId) !== Number(inquiry.matched_load_id);
-  const parts = read
-    ? [
-        read.mc && `MC ${read.mc}`,
-        read.offer && `offers ${formatMoney(read.offer)}`,
-        read.truck,
-        read.emptyAt && `empty ${read.emptyAt}`,
-      ].filter(Boolean)
-    : [];
+  const guessed = sources.filter((s) => !s.where).length;
 
   return (
     <div className="mt-2.5 max-w-[92%] rounded-[14px] border border-white/[0.08] px-3 py-2 text-[12.5px]">
@@ -93,9 +100,30 @@ function AiRead({ inquiry, read, onRead, onUseLoad, waiting }) {
       </div>
       {read ? (
         <>
-          {parts.length > 0 && <p className="mt-1 text-text">{parts.join(' · ')}</p>}
-          {read.question && <p className="mt-0.5 text-text-muted">Asks: {read.question}</p>}
-          {!parts.length && !read.question && <p className="mt-1 text-text-muted">Nothing specific found in the email.</p>}
+          {sources.length > 0 ? (
+            <ul aria-label="What AI read" className="mt-1.5 flex flex-wrap gap-1.5">
+              {sources.map((source, index) => {
+                const on = active === source.key;
+                return (
+                  <li
+                    key={source.key}
+                    onPointerEnter={() => onActive?.(source.key)}
+                    onPointerLeave={() => onActive?.(null)}
+                    style={{ '--mark': source.colour, animationDelay: `${index * 60}ms`, boxShadow: on ? `0 0 0 1.5px rgb(${source.colour} / 0.9)` : undefined }}
+                    className="flex max-w-full items-center gap-1.5 rounded-full bg-white/[0.06] py-[3px] pl-2 pr-2.5 text-text transition-shadow duration-200 motion-safe:animate-[pop-in_420ms_var(--spring)_both]"
+                  >
+                    <i aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: `rgb(${source.colour})`, boxShadow: `0 0 8px rgb(${source.colour} / 0.6)` }} />
+                    <span className="truncate">{chipText(source)}</span>
+                    {!source.where && <span className="shrink-0 rounded-full bg-hot/15 px-1.5 text-[10.5px] font-semibold text-hot">not in email</span>}
+                    {source.where === 'subject' && <span className="shrink-0 text-[10.5px] text-text-muted">subject</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mt-1 text-text-muted">Nothing specific found in the email.</p>
+          )}
+          {guessed > 0 && <p className="mt-1.5 text-[11px] text-text-muted">AI could not point to {guessed === 1 ? 'one item' : `${guessed} items`} in the email. Check before you rely on {guessed === 1 ? 'it' : 'them'}.</p>}
           {otherLoad && waiting && (
             <p className="mt-1 text-hot">
               AI thinks this is about a different load.{' '}

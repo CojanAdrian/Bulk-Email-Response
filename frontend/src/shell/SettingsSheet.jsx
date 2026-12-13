@@ -289,7 +289,7 @@ function Appearance() {
                 onClick={() => update({ appearance: { theme: theme.value } })}
                 className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-xs font-semibold transition-colors ${on ? 'bg-white/[0.16] text-text' : 'text-text-muted hover:bg-white/[0.07] hover:text-text'}`}
               >
-                <span aria-hidden="true" className="h-5 w-5 rounded-full shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]" style={{ background: `linear-gradient(135deg, ${theme.swatch[0]} 45%, ${theme.swatch[1]} 55%)` }} />
+                <span aria-hidden="true" className="h-5 w-5 rounded-full shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]" style={{ background: `radial-gradient(circle at 30% 30%, ${theme.swatch[1]} 0 28%, transparent 30%), linear-gradient(135deg, ${theme.swatch[0]} 48%, ${theme.swatch[1]} 50%, ${theme.swatch[2]})` }} />
                 {theme.label}
               </button>
             );

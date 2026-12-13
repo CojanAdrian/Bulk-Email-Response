@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import Sheet, { PILL_DANGER, PILL_PRIMARY, PILL_QUIET } from '../../ui/Sheet';
+import { useMemo, useState } from 'react';
+import Sheet, { PILL_DANGER, PILL_QUIET } from '../../ui/Sheet';
 import CopyText from '../../ui/CopyText';
 import { Toggle } from '../../ui/controls';
 import LoadPicker from '../../components/LoadPicker';
@@ -10,6 +10,9 @@ import { useCarrierCheck } from '../../lib/carrierCheck';
 import { CarrierCheckCard } from './CarrierCheck';
 import InquiryLoadFacts from './InquiryLoadFacts';
 import AiRead, { aiFields } from './AiRead';
+import SourceText from './SourceText';
+import { locateSources } from '../../lib/aiSources';
+import SlideToConfirm from '../../ui/SlideToConfirm';
 import { STATUS_LABELS, senderEmail, senderName, withRateLine, inquiryLoad, matchReason, matchConfidence } from './inquiryText';
 
 function received(value) {
@@ -60,6 +63,11 @@ function InquirySheet({ inquiry, draft, onDraftChange, busy, error, onClose, onS
   const check = useCarrierCheck(inquiry);
   const [aiUpdate, setAiUpdate] = useState(null);
   const read = aiFields(aiUpdate || inquiry);
+  const [aiReading, setAiReading] = useState(false);
+  const [activeSource, setActiveSource] = useState(null);
+  const sources = useMemo(() => locateSources(read, { subject: inquiry.subject || '', body: inquiry.body_snippet || '' }), [read, inquiry.subject, inquiry.body_snippet]);
+  const bodySources = sources.filter((s) => s.where === 'body');
+  const subjectSources = sources.filter((s) => s.where === 'subject');
 
   function toggleRate(include) {
     setRateOverride(include);
@@ -82,11 +90,19 @@ function InquirySheet({ inquiry, draft, onDraftChange, busy, error, onClose, onS
       <div className="mt-6">
         <Step n={1} title="They wrote">
           <div className="max-w-[92%] rounded-[18px] rounded-tl-[6px] bg-white/[0.07] px-4 py-3">
-            <p className="text-[13px] font-semibold text-text">{inquiry.subject || 'No subject'}</p>
-            <p className="mt-1 select-text whitespace-pre-wrap text-[13.5px] leading-normal text-text/85">{inquiry.body_snippet || 'No message text was captured.'}</p>
+            <p className="text-[13px] font-semibold text-text">
+              {inquiry.subject ? <SourceText text={inquiry.subject} sources={subjectSources} active={activeSource} onActive={setActiveSource} className="inline" /> : 'No subject'}
+            </p>
+            <p className="mt-1 select-text whitespace-pre-wrap text-[13.5px] leading-normal text-text/85">
+              {inquiry.body_snippet ? (
+                <SourceText key={sources.map((x) => x.key).join()} text={inquiry.body_snippet} sources={bodySources} active={activeSource} onActive={setActiveSource} reading={aiReading} />
+              ) : (
+                'No message text was captured.'
+              )}
+            </p>
           </div>
           {inquiry.body_snippet && inquiry.body_snippet.length >= 500 && <p className="mt-1.5 text-[11px] text-text-muted">Cut at 500 characters; may include quoted text.</p>}
-          <AiRead inquiry={inquiry} read={read} waiting={waiting} onRead={setAiUpdate} onUseLoad={(id) => onReassign(id)} />
+          <AiRead inquiry={inquiry} read={read} sources={sources} active={activeSource} onActive={setActiveSource} onBusyChange={setAiReading} waiting={waiting} onRead={setAiUpdate} onUseLoad={(id) => onReassign(id)} />
         </Step>
 
         <Step n={2} title="About this load">
@@ -194,9 +210,7 @@ function InquirySheet({ inquiry, draft, onDraftChange, busy, error, onClose, onS
 
       {waiting && (
         <div className="mt-5 flex flex-wrap gap-2">
-          <button type="button" onClick={onSend} disabled={busy} className={PILL_PRIMARY}>
-            {busy ? 'Sending...' : 'Send reply'}
-          </button>
+          <SlideToConfirm label="Send reply" busy={busy} onConfirm={onSend} className="w-full sm:w-[260px]" />
           {hasLoad && (
             <button type="button" onClick={() => onOpenLoad(inquiry.matched_load_id)} className={PILL_QUIET}>
               Open load

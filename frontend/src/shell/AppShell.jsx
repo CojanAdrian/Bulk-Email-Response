@@ -11,6 +11,7 @@ import { setDimmed, setTheme } from '../map/mapStore';
 import { FROM_ELSEWHERE } from '../ui/Sheet';
 import Brand from './Brand';
 import Island from './Island';
+import NoticeStack from './NoticeStack';
 import AccountPill from './AccountPill';
 import CommandBar from './CommandBar';
 import ImportDropzone from './ImportDropzone';
@@ -28,36 +29,68 @@ const UNDO_FOR_MS = 9000;
 const NOTICE_FOR_MS = 4500;
 const WAIT_CHECK_MS = 60000;
 
-// A short message for the island, e.g. the result of an import.
+// Short messages for the island, e.g. the result of an import. They stack:
+// the newest shows in the island, earlier ones still running tuck in under
+// it (NoticeStack). Each leaves on its own timer; one with Undo stays longer.
+const MAX_NOTICES = 4;
+let noticeSeq = 0;
+
 function useNotice() {
-  const [notice, setNotice] = useState(null);
-  const timer = useRef(null);
+  const [notices, setNotices] = useState([]);
+  const timers = useRef(new Map());
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  const show = useCallback((next) => {
-    clearTimeout(timer.current);
-    setNotice(next);
-    // A notice with Undo stays long enough to use it.
-    timer.current = setTimeout(() => setNotice(null), next && next.action ? UNDO_FOR_MS : NOTICE_FOR_MS);
+  const dismiss = useCallback((id) => {
+    clearTimeout(timers.current.get(id));
+    timers.current.delete(id);
+    setNotices((list) => list.filter((n) => n.id !== id));
   }, []);
 
-  // Ctrl+Z runs the Undo of the notice on screen.
+  const show = useCallback(
+    (next) => {
+      if (!next) {
+        // Closing the island's message closes the newest one.
+        setNotices((list) => {
+          const newest = list[list.length - 1];
+          if (newest) {
+            clearTimeout(timers.current.get(newest.id));
+            timers.current.delete(newest.id);
+          }
+          return list.slice(0, -1);
+        });
+        return;
+      }
+      const id = ++noticeSeq;
+      setNotices((list) => {
+        const kept = [...list, { ...next, id }];
+        for (const dropped of kept.slice(0, Math.max(0, kept.length - MAX_NOTICES))) {
+          clearTimeout(timers.current.get(dropped.id));
+          timers.current.delete(dropped.id);
+        }
+        return kept.slice(-MAX_NOTICES);
+      });
+      timers.current.set(id, setTimeout(() => dismiss(id), next.action ? UNDO_FOR_MS : NOTICE_FOR_MS));
+    },
+    [dismiss]
+  );
+
+  // Ctrl+Z runs the Undo of the newest notice that has one.
+  const undoable = [...notices].reverse().find((n) => n.action);
   useEffect(() => {
-    if (!notice || !notice.action) return undefined;
+    if (!undoable) return undefined;
     function onKey(event) {
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target?.tagName) || event.target?.isContentEditable;
       if (typing || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z' || event.shiftKey) return;
       event.preventDefault();
-      const run = notice.action.onClick;
-      setNotice(null);
-      run();
+      dismiss(undoable.id);
+      undoable.action.onClick();
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [notice]);
+  }, [undoable, dismiss]);
 
-  return [notice, show];
+  return [notices, show, dismiss];
 }
 
 function beep() {
@@ -163,7 +196,9 @@ function Shell({ username, onLogout, mapDimmed, onLoadsImported, children }) {
   const gmailFailing = useGmailFailing();
   const pendingCount = usePendingReviewCount();
   const [incoming, dismissIncoming] = useIncomingInquiry(settings.notifications, (inquiry) => navigate(inquiry?.id ? `/inquiries/${inquiry.id}` : '/inquiries', { state: FROM_ELSEWHERE }));
-  const [notice, showNotice] = useNotice();
+  const [notices, showNotice, dismissNotice] = useNotice();
+  const notice = notices.length ? notices[notices.length - 1] : null;
+  const [noticesFanned, setNoticesFanned] = useState(false);
   const [searching, setSearching] = useState(false);
   const [showReminders, setShowReminders] = useState(false);
   const reminders = useReminders(showNotice);
@@ -271,7 +306,10 @@ function Shell({ username, onLogout, mapDimmed, onLoadsImported, children }) {
             <Brand />
           </div>
           <div className="pointer-events-auto self-start pt-4">
-            <Island inquiry={incoming} onDismiss={dismissIncoming} onDismissNotice={() => showNotice(null)} notice={notice} pendingCount={pendingCount} gmailConnected={gmailConnected} gmailFailing={gmailFailing} />
+            <div className="relative" onPointerEnter={() => setNoticesFanned(true)} onPointerLeave={() => setNoticesFanned(false)} onFocus={() => setNoticesFanned(true)} onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setNoticesFanned(false)}>
+              <Island inquiry={incoming} onDismiss={dismissIncoming} onDismissNotice={() => notice && dismissNotice(notice.id)} notice={notice} pendingCount={pendingCount} gmailConnected={gmailConnected} gmailFailing={gmailFailing} />
+              {!incoming && <NoticeStack notices={notices.slice(0, -1).reverse()} onDismiss={dismissNotice} fanned={noticesFanned} />}
+            </div>
           </div>
           <div className="pointer-events-auto justify-self-end">
             <AccountPill

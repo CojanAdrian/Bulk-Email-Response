@@ -13,6 +13,8 @@
 
   body {
     background-color: rgb(var(--color-shell-bg));
+    background-image: var(--ambient);
+    background-attachment: fixed;
     color: rgb(var(--color-shell-text));
     letter-spacing: -0.008em;
     -webkit-font-smoothing: antialiased;
@@ -123,6 +125,31 @@
   }
 }
 
+/* In a colour theme the primary action is the theme's two accents blended,
+   with a soft glow of the same light. Nightline keeps its flat off-white. */
+:root[data-theme] .bg-accent {
+  background-image: linear-gradient(115deg, rgb(var(--color-accent)), rgb(var(--color-accent-2)));
+  box-shadow: 0 6px 22px -6px rgb(var(--color-accent) / 0.55);
+}
+:root[data-theme] .bg-accent:hover {
+  filter: brightness(1.06) saturate(1.05);
+}
+/* The app's shell paints its own background; in a theme let the glows show. */
+:root[data-theme] .bg-shell-bg {
+  background-color: transparent;
+}
+
+/* Text washed from one accent into the other (big numbers in a theme). */
+.ink-accent {
+  background-image: linear-gradient(100deg, rgb(var(--color-text)), rgb(var(--color-text)));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+:root[data-theme] .ink-accent {
+  background-image: linear-gradient(100deg, rgb(var(--color-accent)), rgb(var(--color-accent-2)));
+  color: transparent;
+}
+
 /* A load one of your starred carriers has run: a gold-lit row with a
    slow band of light passing over it. More than a proven lane's gold edge. */
 .star-row {
@@ -175,10 +202,63 @@
   }
 }
 
+@keyframes slide-hint {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
 @keyframes gold-sweep {
   to {
     transform: translateX(100%);
   }
+}
+
+/* AI source map: a value AI read, marked where it sits in the email. The
+   colour comes from --mark ("r g b"); the mark sweeps in from the left. */
+.ai-mark {
+  background-color: transparent;
+  background-image: linear-gradient(rgb(var(--mark) / 0.18), rgb(var(--mark) / 0.18));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-shadow: inset 0 -1.5px 0 rgb(var(--mark) / 0.85);
+  animation: mark-in 650ms var(--soft) both;
+}
+@keyframes mark-in {
+  from {
+    background-size: 0% 100%;
+    box-shadow: inset 0 0 0 rgb(var(--mark) / 0);
+  }
+}
+
+/* While AI reads: a glowing orb scans the email line by line. */
+.ai-reading {
+  color: rgb(var(--color-text) / 0.6);
+  transition: color 300ms;
+}
+.ai-orb {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(circle at 35% 35%, rgb(255 255 255 / 0.95), rgb(var(--color-accent) / 0.9) 35%, rgb(var(--color-accent-2) / 0.5) 60%, transparent 72%);
+  box-shadow: 0 0 22px 6px rgb(var(--color-accent) / 0.35), 0 0 46px 14px rgb(var(--color-accent-2) / 0.18);
+  mix-blend-mode: screen;
+  animation: ai-scan 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes ai-scan {
+  0% { left: 2%; top: 12%; }
+  18% { left: 96%; top: 14%; }
+  34% { left: 6%; top: 38%; }
+  52% { left: 92%; top: 44%; }
+  70% { left: 4%; top: 68%; }
+  86% { left: 88%; top: 86%; }
+  100% { left: 2%; top: 12%; }
 }
 
 /* Settings > Appearance > Motion: Reduced. */
@@ -198,6 +278,11 @@
   .gold-sweep::after {
     animation: none;
     display: none;
+  }
+  .ai-orb {
+    animation: none;
+    left: 50%;
+    top: 50%;
   }
   .glass-hover,
   .glass-hover:hover {

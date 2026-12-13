@@ -15,6 +15,7 @@ import InquirySheet from './InquirySheet';
 import InboxCard from './InboxCard';
 import { useInquiries } from './useInquiries';
 import { draftFor, matchesSearch } from './inquiryText';
+import SlideToConfirm from '../../ui/SlideToConfirm';
 
 // Rows drawn at a time; more appear as you scroll.
 const PAGE = 50;
@@ -248,9 +249,7 @@ function InquiriesScreen({ refreshKey }) {
         toolbar={<PanelSearch label="Search inquiries" placeholder="Search sender, subject, load #" value={query} onChange={setQuery} />}
         footer={
           <BottomActionBar count={selection.selectedIds.size}>
-            <button type="button" onClick={bulkSend} disabled={bulkBusy} className="rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink disabled:opacity-60">
-              {bulkBusy ? 'Sending...' : `Send ${selection.selectedIds.size}`}
-            </button>
+            <SlideToConfirm size="sm" label={`Send ${selection.selectedIds.size}`} busy={bulkBusy} onConfirm={bulkSend} className="w-[170px]" />
             {confirmingReject ? (
               <>
                 <span className="text-xs text-error">Reject {selection.selectedIds.size}?</span>

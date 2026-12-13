@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Portal from './Portal';
+import MoneyStepper from '../ui/MoneyStepper';
 import { motion } from 'framer-motion';
 import { updateLoad, previewLoadReply } from '../api/loads';
 import { useMotionPreset } from '../lib/motionConfig';
@@ -430,14 +431,7 @@ function RateModal({ load, onClose, onSaved }) {
               <label className="mb-1 block text-sm text-text-muted" htmlFor="targetPay">
                 Target pay
               </label>
-              <input
-                id="targetPay"
-                type="number"
-                step="0.01"
-                value={targetPay}
-                onChange={(e) => setTargetPay(e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] text-text transition-colors"
-              />
+              <MoneyStepper id="targetPay" value={targetPay} onChange={setTargetPay} />
             </div>
             <div>
               <label className="mb-1 block text-sm text-text-muted" htmlFor="status">

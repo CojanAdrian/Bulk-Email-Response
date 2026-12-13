@@ -11,7 +11,7 @@ function parseBlock(selector) {
   const end = css.indexOf('}', start);
   const block = css.slice(start, end);
   const tokens = {};
-  for (const match of block.matchAll(/--color-([a-z-]+):\s*(\d+)\s+(\d+)\s+(\d+);/g)) {
+  for (const match of block.matchAll(/--color-([a-z0-9-]+):\s*(\d+)\s+(\d+)\s+(\d+);/g)) {
     tokens[match[1]] = [Number(match[2]), Number(match[3]), Number(match[4])];
   }
   return tokens;
@@ -43,6 +43,7 @@ const PAIRS = [
   ['shell-text-muted', 'shell-surface'],
   ['accent-ink', 'accent'],
   ['accent-ink', 'accent-strong'],
+  ['accent-ink', 'accent-2'],
   ['gold-ink', 'gold'],
   ['gold-ink', 'gold-soft'],
   ['gold-text', 'gold-surface'],
@@ -67,4 +68,18 @@ describe('token contrast', () => {
     expect(tokens[bg], `missing token ${bg}`).toBeDefined();
     expect(contrast(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+// Every colour theme only overrides some tokens; the rest come from :root.
+const THEME_NAMES = [...css.matchAll(/:root\[data-theme='([a-z]+)'\] \{/g)].map((m) => m[1]);
+
+describe.each(THEME_NAMES)('%s theme contrast', (theme) => {
+  const themed = { ...tokens, ...parseBlock(`:root[data-theme='${theme}']`) };
+  test.each(PAIRS)('%s on %s meets WCAG AA', (fg, bg) => {
+    expect(contrast(themed[fg], themed[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+test('there are colour themes to check', () => {
+  expect(THEME_NAMES.length).toBeGreaterThanOrEqual(5);
 });

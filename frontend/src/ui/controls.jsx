@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { motion } from 'framer-motion';
+import RollingNumber from './RollingNumber';
 
 // An on/off switch.
 export function Toggle({ checked, onChange, label, disabled = false }) {
@@ -79,9 +80,16 @@ export function Ring({ value, goal, size = 96, label }) {
   const radius = 50;
   const circumference = 2 * Math.PI * radius;
   const progress = goal > 0 ? Math.min(1, value / goal) : 0;
+  const gradientId = `ring-${useId().replace(/:/g, '')}`;
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={label}>
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" style={{ stopColor: 'rgb(var(--color-accent))' }} />
+            <stop offset="100%" style={{ stopColor: 'rgb(var(--color-accent-2))' }} />
+          </linearGradient>
+        </defs>
         <circle cx="60" cy="60" r={radius} fill="none" strokeWidth="9" className="stroke-white/[0.08]" />
         <motion.circle
           cx="60"
@@ -90,7 +98,8 @@ export function Ring({ value, goal, size = 96, label }) {
           fill="none"
           strokeWidth="9"
           strokeLinecap="round"
-          className={progress >= 1 ? 'stroke-success' : 'stroke-text'}
+          className={progress >= 1 ? 'stroke-success' : undefined}
+          stroke={progress >= 1 ? undefined : `url(#${gradientId})`}
           strokeDasharray={circumference}
           initial={{ strokeDashoffset: circumference }}
           animate={{ strokeDashoffset: circumference * (1 - progress) }}
@@ -98,7 +107,7 @@ export function Ring({ value, goal, size = 96, label }) {
         />
       </svg>
       <div className="absolute inset-0 grid place-content-center text-center" aria-hidden="true">
-        <b className="text-[34px] font-bold leading-none tracking-[-0.05em]">{value}</b>
+        <b className="text-[34px] font-bold leading-none tracking-[-0.05em]"><RollingNumber value={String(value)} /></b>
         <small className="text-[11.5px] text-text-muted">of {goal}</small>
       </div>
     </div>

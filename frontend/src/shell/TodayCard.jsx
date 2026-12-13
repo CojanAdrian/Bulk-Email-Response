@@ -5,6 +5,7 @@ import { subscribe } from '../lib/liveSocket';
 import { formatMoney } from '../lib/formatMoney';
 import { Ring, Bars } from '../ui/controls';
 import { useSettings } from './SettingsContext';
+import RollingNumber from '../ui/RollingNumber';
 
 const HOURS_SHOWN = 8;
 
@@ -72,7 +73,7 @@ function TodayCard() {
 
       <div className="col-span-2 border-t border-white/[0.07] pt-3.5">
         <p className="caps">Margin today</p>
-        <p className={`mt-1 text-[26px] font-bold leading-tight tracking-[-0.045em] tabular-nums ${margin > 0 ? 'text-success' : ''}`}>{margin === null ? 'None yet' : formatMoney(margin)}</p>
+        <p className={`mt-1 text-[26px] font-bold leading-tight tracking-[-0.045em] tabular-nums ${margin > 0 ? 'text-success' : ''}`}>{margin === null ? 'None yet' : <RollingNumber value={formatMoney(margin)} />}</p>
         <p className="text-[11.5px] text-text-muted">
           {today.bookedToday === 0 ? 'Nothing booked yet today' : `From ${today.bookedToday} booked load${today.bookedToday === 1 ? '' : 's'}`}
           {unlogged > 0 && margin !== null ? ` · ${unlogged} without a margin` : ''}
@@ -82,7 +83,7 @@ function TodayCard() {
       <div className="col-span-2 flex items-end justify-between gap-3.5 border-t border-white/[0.07] pt-3.5">
         <div>
           <p className="caps">Reply time</p>
-          <p className={`mt-1 text-[26px] font-bold leading-tight tracking-[-0.045em] tabular-nums ${slow ? 'text-hot' : ''}`}>{today.medianReplyMinutes === null ? 'None yet' : `${today.medianReplyMinutes} min`}</p>
+          <p className={`mt-1 text-[26px] font-bold leading-tight tracking-[-0.045em] tabular-nums ${slow ? 'text-hot' : ''}`}>{today.medianReplyMinutes === null ? 'None yet' : <RollingNumber value={`${today.medianReplyMinutes} min`} />}</p>
           <p className="text-[11.5px] text-text-muted">{today.repliedToday} replied today</p>
         </div>
         <Bars values={hours} highlight={2} label="Replies per hour, last 8 hours" />

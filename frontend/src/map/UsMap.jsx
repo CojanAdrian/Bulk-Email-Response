@@ -197,7 +197,16 @@ function UsMap() {
       }
       buckets.forEach((list, i) => {
         if (!list.length) return;
-        ctx.fillStyle = `rgba(${pal.dot},${0.06 + i * 0.07})`;
+        const alpha = 0.06 + i * 0.07;
+        if (pal.dot2 && pal.dot2 !== pal.dot) {
+          // West to east, the land fades from the theme's one tint into its other.
+          const wash = ctx.createLinearGradient(0, 0, width, height * 0.35);
+          wash.addColorStop(0.1, `rgba(${pal.dot},${alpha})`);
+          wash.addColorStop(0.9, `rgba(${pal.dot2},${alpha})`);
+          ctx.fillStyle = wash;
+        } else {
+          ctx.fillStyle = `rgba(${pal.dot},${alpha})`;
+        }
         ctx.beginPath();
         for (let j = 0; j < list.length; j += 3) ctx.rect(list[j], list[j + 1], list[j + 2], list[j + 2]);
         ctx.fill();

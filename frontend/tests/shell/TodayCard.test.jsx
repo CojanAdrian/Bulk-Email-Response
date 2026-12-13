@@ -51,7 +51,7 @@ describe('TodayCard', () => {
     statsApi.getToday.mockResolvedValue({ today: '2026-11-07', bookedToday: 9, avgGpToday: 900, gpToday: 8100, gpLoggedToday: 9, series: series([900, 900, 900, 900, 900, 900, 900]), repliedToday: 2, medianReplyMinutes: 25, repliesByHour: [] });
     renderCard();
     expect(await screen.findByText('Goal reached')).toBeInTheDocument();
-    expect(screen.getByText('25 min')).toHaveClass('text-hot');
+    expect(screen.getByText('25 min').closest('p')).toHaveClass('text-hot');
     expect(screen.getByText('$8,100')).toBeInTheDocument();
   });
 

@@ -4,6 +4,7 @@ import {
   buildMonthGrid, monthLabel, WEEKDAY_LABELS, pad2,
 } from '../lib/dateTimeLocal';
 import { ChevronDownIcon } from './icons';
+import TimeScrubber from '../ui/TimeScrubber';
 
 // Common appointment-time presets, as one-click chips -- a click on a
 // preset beats fighting a time-of-day spinner for the times that come up
@@ -148,7 +149,7 @@ function DateTimeCalendar({ value, onChange, idPrefix, mode = 'datetime' }) {
               onClick={() => selectDay(d.datePart)}
               className={`relative flex h-9 items-center justify-center rounded-xl text-[13px] tabular-nums transition-colors duration-100 ${
                 selected
-                  ? 'bg-accent font-bold text-accent-ink shadow-[0_2px_10px_rgba(215,255,61,0.35)]'
+                  ? 'bg-accent font-bold text-accent-ink shadow-[0_2px_12px_rgb(var(--color-accent)/0.35)]'
                   : d.inMonth
                     ? 'font-medium text-text hover:bg-control'
                     : 'text-text-muted/50 hover:bg-control'
@@ -162,7 +163,8 @@ function DateTimeCalendar({ value, onChange, idPrefix, mode = 'datetime' }) {
       {!isDateOnly && (
         <div className="mt-3 border-t border-white/[0.07] pt-3">
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-text-muted">Time</p>
-          <div className="flex flex-wrap items-center gap-1">
+          <TimeScrubber value={timePart} onChange={selectTime} label={`${idPrefix || 'Pick'} time`} />
+          <div className="mt-2.5 flex flex-wrap items-center gap-1">
             {QUICK_TIMES.map((qt) => (
               <button
                 key={qt.value}

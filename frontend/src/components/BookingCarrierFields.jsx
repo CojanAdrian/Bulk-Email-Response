@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createCarrier, createCarrierHistory, lookupCarrierByMc } from '../api/carriers';
 import PrimaryButton from './PrimaryButton';
+import MoneyStepper from '../ui/MoneyStepper';
 
 function blankToNull(value) {
   const trimmed = String(value ?? '').trim();
@@ -172,13 +173,7 @@ function BookingCarrierFields({ loadId, originCity, originState, destCity, destS
           onChange={(e) => setDispatcherEmail(e.target.value)}
           className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
         />
-        <input
-          aria-label="Rate paid"
-          placeholder="Rate"
-          value={rate}
-          onChange={(e) => handleRateChange(e.target.value)}
-          className="rounded-xl border px-3 py-2 text-[13px] text-text transition-colors"
-        />
+        <MoneyStepper ariaLabel="Rate paid" placeholder="Rate" value={rate} onChange={handleRateChange} />
         <input
           aria-label="Gross profit"
           placeholder="GP"
