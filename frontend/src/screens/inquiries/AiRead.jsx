@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getAiStatus, readInquiryWithAi } from '../../api/assist';
 import { formatMoney } from '../../lib/formatMoney';
 import { useSettings } from '../../shell/SettingsContext';
+import { notInquiryLabel } from './inquiryText';
 
 let statusOnce = null;
 // Settings call this when AI is switched on or off, so the next look asks again.
@@ -39,7 +40,7 @@ export function useAiAvailable() {
 }
 
 export function aiFields(inquiry) {
-  const has = ['ai_mc', 'ai_offer', 'ai_truck', 'ai_empty_at', 'ai_question', 'ai_draft', 'ai_load_id'].some((key) => inquiry[key] !== null && inquiry[key] !== undefined);
+  const has = ['ai_mc', 'ai_offer', 'ai_truck', 'ai_empty_at', 'ai_question', 'ai_draft', 'ai_load_id', 'ai_kind'].some((key) => inquiry[key] !== null && inquiry[key] !== undefined);
   if (!has) return null;
   return {
     loadId: inquiry.ai_load_id ?? null,
@@ -49,6 +50,7 @@ export function aiFields(inquiry) {
     emptyAt: inquiry.ai_empty_at ?? null,
     question: inquiry.ai_question ?? null,
     draft: inquiry.ai_draft ?? null,
+    kind: inquiry.ai_kind ?? null,
   };
 }
 
@@ -66,7 +68,7 @@ function chipText(source) {
 // SourceText); point at one and its mark lights up. One AI made up rather
 // than found says "not in email". The read only runs when you press the
 // button: nothing goes to Google on its own.
-function AiRead({ inquiry, read, sources = [], active = null, onActive, onBusyChange, onRead, onUseLoad, waiting }) {
+function AiRead({ inquiry, read, sources = [], active = null, onActive, onBusyChange, onRead, onUseLoad, onSetAside, waiting }) {
   const available = useAiAvailable();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -86,7 +88,6 @@ function AiRead({ inquiry, read, sources = [], active = null, onActive, onBusyCh
 
   if (!read && (!available || !waiting)) return null;
   const otherLoad = read?.loadId && inquiry.matched_load_id && Number(read.loadId) !== Number(inquiry.matched_load_id);
-  const guessed = sources.filter((s) => !s.where).length;
 
   return (
     <div className="mt-2.5 max-w-[92%] rounded-[14px] border border-white/[0.08] px-3 py-2 text-[12.5px]">
@@ -98,7 +99,17 @@ function AiRead({ inquiry, read, sources = [], active = null, onActive, onBusyCh
           </button>
         )}
       </div>
-      {read ? (
+      {read?.kind && read.kind !== 'inquiry' ? (
+        <p className="mt-1.5 flex flex-wrap items-center gap-2 text-text">
+          <span className="rounded-full bg-hot/15 px-2 py-0.5 text-[11px] font-semibold text-hot">{notInquiryLabel({ ai_kind: read.kind })}</span>
+          <span className="text-text-muted">Not a carrier asking about a load.</span>
+          {waiting && onSetAside && (
+            <button type="button" onClick={onSetAside} className="ml-auto rounded-full bg-white/[0.1] px-2.5 py-0.5 text-[11.5px] font-semibold text-text transition-colors hover:bg-white/20">
+              Set aside
+            </button>
+          )}
+        </p>
+      ) : read ? (
         <>
           {sources.length > 0 ? (
             <ul aria-label="What AI read" className="mt-1.5 flex flex-wrap gap-1.5">
@@ -123,7 +134,6 @@ function AiRead({ inquiry, read, sources = [], active = null, onActive, onBusyCh
           ) : (
             <p className="mt-1 text-text-muted">Nothing specific found in the email.</p>
           )}
-          {guessed > 0 && <p className="mt-1.5 text-[11px] text-text-muted">AI could not point to {guessed === 1 ? 'one item' : `${guessed} items`} in the email. Check before you rely on {guessed === 1 ? 'it' : 'them'}.</p>}
           {otherLoad && waiting && (
             <p className="mt-1 text-hot">
               AI thinks this is about a different load.{' '}
@@ -134,7 +144,7 @@ function AiRead({ inquiry, read, sources = [], active = null, onActive, onBusyCh
           )}
         </>
       ) : (
-        <p className="mt-1 text-text-muted">Pull out MC, offer, truck and the question, and draft a reply that answers it.</p>
+        null
       )}
       {error && <p className="mt-1 text-error">{error}</p>}
     </div>

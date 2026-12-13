@@ -486,6 +486,8 @@ async function migrateSchema(databaseName) {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
+  // What kind of email AI took it for: inquiry, marketing, notification, other.
+  await addColumn('ai_reads', 'kind', 'VARCHAR(20) NULL');
 
   for (const table of ['loads', 'carrier_lane_history']) {
     await conn.query(

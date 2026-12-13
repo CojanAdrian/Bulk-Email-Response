@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Sheet, { PILL_DANGER, PILL_QUIET } from '../../ui/Sheet';
 import CopyText from '../../ui/CopyText';
 import { Toggle } from '../../ui/controls';
@@ -13,7 +13,7 @@ import AiRead, { aiFields } from './AiRead';
 import SourceText from './SourceText';
 import { locateSources } from '../../lib/aiSources';
 import SlideToConfirm from '../../ui/SlideToConfirm';
-import { STATUS_LABELS, senderEmail, senderName, withRateLine, inquiryLoad, matchReason, matchConfidence } from './inquiryText';
+import { draftFor, STATUS_LABELS, senderEmail, senderName, withRateLine, inquiryLoad, matchReason, matchConfidence } from './inquiryText';
 
 function received(value) {
   const date = new Date(value);
@@ -24,6 +24,7 @@ function received(value) {
 const CONFIDENCE = {
   sure: { label: 'Sure match', tone: 'bg-success/15 text-success' },
   likely: { label: 'Likely match', tone: 'bg-white/[0.1] text-text' },
+  ai: { label: 'AI match', tone: 'bg-accent/15 text-accent' },
   check: { label: 'Check this', tone: 'bg-hot/15 text-hot' },
 };
 
@@ -69,6 +70,16 @@ function InquirySheet({ inquiry, draft, onDraftChange, busy, error, onClose, onS
   const bodySources = sources.filter((s) => s.where === 'body');
   const subjectSources = sources.filter((s) => s.where === 'subject');
 
+  // An AI draft (answers their question, adds the planning comment) takes
+  // the place of the standard reply, unless you already changed the reply.
+  const aiDraft = read?.draft || null;
+  const usedDraft = useRef(null);
+  useEffect(() => {
+    if (!waiting || !aiDraft || usedDraft.current === aiDraft) return;
+    usedDraft.current = aiDraft;
+    if (draft === draftFor(inquiry) || !draft) onDraftChange(aiDraft);
+  }, [aiDraft]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function toggleRate(include) {
     setRateOverride(include);
     onDraftChange(withRateLine(draft, include, inquiry.matched_load_target_pay));
@@ -101,8 +112,7 @@ function InquirySheet({ inquiry, draft, onDraftChange, busy, error, onClose, onS
               )}
             </p>
           </div>
-          {inquiry.body_snippet && inquiry.body_snippet.length >= 500 && <p className="mt-1.5 text-[11px] text-text-muted">Cut at 500 characters; may include quoted text.</p>}
-          <AiRead inquiry={inquiry} read={read} sources={sources} active={activeSource} onActive={setActiveSource} onBusyChange={setAiReading} waiting={waiting} onRead={setAiUpdate} onUseLoad={(id) => onReassign(id)} />
+          <AiRead inquiry={inquiry} read={read} sources={sources} active={activeSource} onActive={setActiveSource} onBusyChange={setAiReading} onSetAside={onReject} waiting={waiting} onRead={setAiUpdate} onUseLoad={(id) => onReassign(id)} />
         </Step>
 
         <Step n={2} title="About this load">
@@ -115,7 +125,7 @@ function InquirySheet({ inquiry, draft, onDraftChange, busy, error, onClose, onS
                     <span className="px-2 text-text/30">→</span>
                     {inquiry.matched_load_dest_city}, {inquiry.matched_load_dest_state}
                   </button>
-                  <span className={`shrink-0 rounded-full px-2 py-px text-[11px] font-semibold ${confidence.tone}`}>{confidence.label}</span>
+                  <span title={matchReason(inquiry)} className={`shrink-0 cursor-help rounded-full px-2 py-px text-[11px] font-semibold ${confidence.tone}`}>{confidence.label}</span>
                 </div>
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
                   <CopyText value={inquiry.matched_load_load_number} label={`Copy load number ${inquiry.matched_load_load_number}`} />
@@ -128,12 +138,11 @@ function InquirySheet({ inquiry, draft, onDraftChange, busy, error, onClose, onS
                 </p>
               </>
             ) : (
-              <p className="text-[13px] font-medium text-hot">No load matched.</p>
+              <p className="text-[13px] font-medium text-hot">{matchReason(inquiry)}</p>
             )}
             {hasLoad && <InquiryLoadFacts inquiry={inquiry} offer={read?.offer} />}
-            <p className="mt-2 text-[12.5px] text-text-muted">{matchReason(inquiry)}</p>
-            {Boolean(inquiry.ref_mismatch) && <p className="mt-1.5 text-[12.5px] font-medium text-hot">They cited a reference number that is not one of your loads. Check it is the right load.</p>}
-            {stopTag === 'error' && <p className="mt-1.5 text-[12.5px] font-medium text-hot">More than one stop, but not how many. Add the extra stops on the load so the reply names them.</p>}
+            {Boolean(inquiry.ref_mismatch) && <p className="mt-1.5 text-[12.5px] font-medium text-hot">Their reference number isn't one of your loads.</p>}
+            {stopTag === 'error' && <p className="mt-1.5 text-[12.5px] font-medium text-hot">Multi-stop: add the stops on the load.</p>}
             {waiting &&
               (reassigning ? (
                 <div className="mt-3 rounded-xl bg-black/30 p-2">
@@ -183,16 +192,25 @@ function InquirySheet({ inquiry, draft, onDraftChange, busy, error, onClose, onS
                 }}
                 rows={7}
                 placeholder="No load details on file yet. Write a reply."
+                title="Ctrl+Enter sends. Your signature is added when it goes out."
                 className="mt-2 w-full resize-y rounded-[18px] rounded-tr-[6px] border bg-white/[0.04] px-4 py-3 font-mono text-[12.5px] leading-relaxed text-text"
               />
-              <p className="mt-1.5 flex flex-wrap items-center gap-x-3 text-[11px] text-text-muted">
-                <span>Written from the load's details. Ctrl+Enter sends; your signature is added when it goes out.</span>
-                {read?.draft && draft !== read.draft && (
-                  <button type="button" onClick={() => onDraftChange(read.draft)} className="font-semibold text-text underline-offset-2 hover:underline">
-                    Use AI draft
-                  </button>
-                )}
-              </p>
+              {read?.draft && (
+                <p className="mt-1.5 flex items-center gap-2 text-[11px] text-text-muted">
+                  {draft === read.draft ? (
+                    <>
+                      <span className="rounded-full bg-accent/15 px-2 py-px font-semibold text-accent">AI draft</span>
+                      <button type="button" onClick={() => onDraftChange(draftFor(inquiry))} className="font-semibold underline-offset-2 hover:text-text hover:underline">
+                        Use the standard reply
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => onDraftChange(read.draft)} className="rounded-full bg-accent/15 px-2 py-px font-semibold text-accent hover:bg-accent/25">
+                      Use AI draft
+                    </button>
+                  )}
+                </p>
+              )}
             </div>
           ) : inquiry.reply_body ? (
             <p className="ml-auto max-w-[96%] select-text whitespace-pre-wrap rounded-[18px] rounded-tr-[6px] bg-black/30 px-4 py-3 font-mono text-[12.5px] leading-relaxed text-text-muted">{inquiry.reply_body}</p>

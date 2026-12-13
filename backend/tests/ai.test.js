@@ -52,4 +52,25 @@ describe('Gemini calls', () => {
     const read = await ai.readInquiry({ subject: 's', body: 'b', from: 'f' }, [{ id: 7 }]);
     expect(read).toMatchObject({ load_id: 7, mc: '123456', offer: 2100 });
   });
+
+  test('says when an email is not an inquiry, and then names no load', async () => {
+    global.fetch = jest.fn(() => reply(200, answerBody('{"kind": "marketing", "load_id": 7}')));
+    const read = await ai.readInquiry({ subject: 'Introducing Railway Websites', body: 'host static sites', from: 'news@railway.com' }, [{ id: 7 }]);
+    expect(read).toMatchObject({ kind: 'marketing', load_id: null });
+  });
+
+  test('load notes go to AI for matching', async () => {
+    global.fetch = jest.fn(() => reply(200, answerBody('{"kind": "inquiry", "load_id": 7}')));
+    const read = await ai.readInquiry({ subject: 's', body: 'b', from: 'f' }, [{ id: 7, load_number: 'L7', comment: '1p1d / $38 LUMP AT DEL' }]);
+    expect(read).toMatchObject({ kind: 'inquiry', load_id: 7 });
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body).contents[0].parts[0].text).toContain('notes: 1p1d / $38 LUMP AT DEL');
+  });
+
+  test('the draft is asked to include the planning comment', async () => {
+    global.fetch = jest.fn(() => reply(200, answerBody('Hi, lumper $38 at delivery.')));
+    const text = await ai.draftReply({ subject: 's', body: 'b' }, 'PU: Dallas', { comment: '1p1d / $38 LUMP AT DEL / FGT / 15 STRAPS', target_pay: 2000 }, false);
+    expect(text).toBe('Hi, lumper $38 at delivery.');
+    const prompt = JSON.parse(global.fetch.mock.calls[0][1].body).contents[0].parts[0].text;
+    expect(prompt).toContain('1p1d / $38 LUMP AT DEL / FGT / 15 STRAPS');
+  });
 });

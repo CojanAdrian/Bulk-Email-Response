@@ -58,34 +58,47 @@ export function inquiryLoad(inquiry) {
 
 const place = (city, state) => [city, state].filter(Boolean).join(', ');
 
-// Why this email was matched to this load, in plain words.
+// Why this email was matched to this load, in a few words.
 export function matchReason(inquiry) {
-  if (!inquiry.matched_load_id) return 'We could not tell which load this is about. Pick it below.';
+  if (!inquiry.matched_load_id) return 'No load found. Pick one below.';
   const origin = place(inquiry.matched_load_origin_city, inquiry.matched_load_origin_state);
   const dest = place(inquiry.matched_load_dest_city, inquiry.matched_load_dest_state);
   switch (inquiry.match_tier) {
     case 'load_number':
-      return `They wrote the load number ${inquiry.matched_load_load_number}. A sure match.`;
+      return `Load ${inquiry.matched_load_load_number} is in the email.`;
     case 'city_state':
-      return `They named the lane, ${origin} to ${dest}, with city and state.`;
+      return `They named ${origin} to ${dest}.`;
     case 'city':
-      return 'They named a city on this lane, without the state. Worth a look.';
+      return 'They named a city on this lane.';
     case 'state':
-      return 'They named only a state on this lane. This is a guess, so check it.';
+      return 'They named only a state. Check it.';
     case 'manual':
       return 'You picked this load.';
     case 'offer':
-      return 'They replied to the email you sent them about this load from DAT.';
+      return 'A reply to your DAT email.';
     default:
-      return 'Matched to this load.';
+      return aiMatched(inquiry) ? 'AI matched this load. Check it.' : 'Matched to this load.';
   }
 }
 
-// How sure the match is: 'sure', 'likely' or 'check'.
+// The app found no load and AI picked this one.
+export function aiMatched(inquiry) {
+  return Boolean(inquiry.matched_load_id) && (!inquiry.match_tier || inquiry.match_tier === 'none') && Number(inquiry.ai_load_id) === Number(inquiry.matched_load_id);
+}
+
+// What AI took a non-inquiry for, in words, or null for an inquiry.
+export function notInquiryLabel(inquiry) {
+  const kind = inquiry.ai_kind;
+  if (!kind || kind === 'inquiry') return null;
+  return { marketing: 'Marketing email', notification: 'Automated email', other: 'Not about a load' }[kind] || 'Not an inquiry';
+}
+
+// How sure the match is: 'sure', 'likely', 'ai' or 'check'.
 export function matchConfidence(inquiry) {
   if (!inquiry.matched_load_id || inquiry.ref_mismatch) return 'check';
   if (inquiry.match_tier === 'load_number' || inquiry.match_tier === 'manual' || inquiry.match_tier === 'offer') return 'sure';
   if (inquiry.match_tier === 'city_state') return 'likely';
+  if (aiMatched(inquiry)) return 'ai';
   return 'check';
 }
 

@@ -334,7 +334,7 @@ function DatTrucksSheet({ load, onClose, onSent }) {
         <div className="flex min-h-0 flex-col overflow-y-auto px-8 pb-6 pt-7 [scrollbar-width:none]">
           <p className="caps pr-10">Trucks on DAT · {load.load_number}</p>
           <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-[-0.045em]">{laneText(load)}</h2>
-          <p className="mt-1.5 text-[12.5px] text-text-muted">Searches DAT, checks every carrier on Highway, and emails the load to the Pass and Partial ones with an email. Nobody gets it twice.</p>
+          <p className="mt-1.5 text-[12.5px] text-text-muted">DAT search → Highway check → email to Pass and Partial carriers.</p>
 
           {body}
 

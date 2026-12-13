@@ -137,7 +137,7 @@ function BoardRow({ load, regulars, asking = 0, matchCount = 0, current, selecti
             {Boolean(load.custom_reply_body) && <span className="rounded-full bg-white/[0.08] px-2 py-px text-[11px] text-text">Modified</span>}
             {stopLabel && (
               <span
-                title={stops === 'error' ? 'More than one stop, but not how many. Add the stops on the load.' : undefined}
+                title={stops === 'error' ? 'Multi-stop: add the stops on the load.' : undefined}
                 className={`rounded-full px-2 py-px text-[11px] font-bold tracking-[0.02em] ${stops === 'error' ? 'bg-hot/15 text-hot' : 'bg-white text-black'}`}
               >
                 {stopLabel}

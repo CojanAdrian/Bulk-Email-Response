@@ -4,6 +4,7 @@ const { matchInquiry } = require('./matchingEngine');
 const { composeReply } = require('./replyComposer');
 const { signedReplyFor } = require('./signature');
 const { looksLikeAutomatedNotification, isReplySubject } = require('./notificationFilter');
+const { readUnsureInquiries } = require('./aiInquiry');
 const { fetchInquiryWithLoad } = require('./inquiryQueries');
 const { candidateMcs } = require('./mcNumbers');
 
@@ -346,6 +347,10 @@ async function pollAccount(pool, account, wsHub) {
   } catch (err) {
     console.error(`Failed to check answered inquiries for account ${account.id}:`, err);
   }
+
+  // AI looks at inquiries the app was not sure about: matches a load, or
+  // sets aside mail that is not an inquiry. Beside the check, not in it.
+  readUnsureInquiries(pool, account.user_id, wsHub).catch((err) => console.error(`AI read after check failed for user ${account.user_id}:`, err.message));
 }
 
 let running = null;

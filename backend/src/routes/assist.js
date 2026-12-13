@@ -12,8 +12,7 @@ function estimateMiles(load) {
   const h = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lng2 - lng1) * rad) / 2) ** 2;
   return Math.round((2 * 3958.8 * Math.asin(Math.sqrt(h)) * 1.17) / 10) * 10;
 }
-const { composeReply } = require('../lib/replyComposer');
-const { fetchInquiryWithLoad } = require('../lib/inquiryQueries');
+const { aiAllowed: aiAllowedFor, readWithAi } = require('../lib/aiInquiry');
 
 // AI help (Gemini), follow-ups, saved board views and the weekly report.
 // AI only suggests: nothing here sends an email or changes a load.
@@ -41,12 +40,7 @@ function mondayOf(day) {
 function createAssistRouter(pool, wsHub) {
   const router = express.Router();
 
-  async function aiAllowed(userId) {
-    if (!ai.configured()) return false;
-    const [[row]] = await pool.query('SELECT settings FROM user_settings WHERE user_id = ?', [userId]);
-    const settings = row ? (typeof row.settings === 'string' ? JSON.parse(row.settings) : row.settings) : null;
-    return !(settings && settings.ai && settings.ai.enabled === false);
-  }
+  const aiAllowed = (userId) => aiAllowedFor(pool, userId);
 
   router.get('/status', asyncHandler(async (req, res) => {
     res.json({ configured: ai.configured(), enabled: await aiAllowed(req.session.userId) });
@@ -60,26 +54,8 @@ function createAssistRouter(pool, wsHub) {
     if (!(await aiAllowed(userId))) return res.status(400).json({ error: 'AI is turned off in Settings.' });
     const [[inquiry]] = await pool.query('SELECT * FROM email_inquiries WHERE id = ? AND user_id = ?', [req.params.id, userId]);
     if (!inquiry) return res.status(404).json({ error: 'Inquiry not found' });
-    const [loads] = await pool.query(
-      "SELECT * FROM loads WHERE user_id = ? AND status = 'active' ORDER BY early_pu IS NULL, early_pu",
-      [userId]
-    );
-    const email = { subject: inquiry.subject, body: inquiry.body_snippet, from: inquiry.from_address };
-    const read = await ai.readInquiry(email, loads);
-    const load = loads.find((l) => l.id === inquiry.matched_load_id) || (read && loads.find((l) => l.id === read.load_id)) || null;
-    let draft = null;
-    if (load) {
-      const standard = load.custom_reply_body || composeReply(load);
-      if (standard) draft = await ai.draftReply(email, standard, load, Boolean(load.include_rate) && load.target_pay !== null);
-    }
-    if (!read && !draft) return res.status(502).json({ error: `${ai.problem() || 'AI did not answer.'} The standard reply is ready to use.` });
-    await pool.query(
-      `INSERT INTO ai_reads (inquiry_id, load_id, mc, offer, truck, empty_at, question, draft, model) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE load_id = VALUES(load_id), mc = VALUES(mc), offer = VALUES(offer), truck = VALUES(truck),
-         empty_at = VALUES(empty_at), question = VALUES(question), draft = VALUES(draft), model = VALUES(model)`,
-      [inquiry.id, read?.load_id ?? null, read?.mc ?? null, read?.offer ?? null, read?.truck ?? null, read?.empty_at ?? null, read?.question ?? null, draft, read?.model ?? null]
-    );
-    const updated = await fetchInquiryWithLoad(pool, inquiry.id);
+    const updated = await readWithAi(pool, inquiry);
+    if (!updated) return res.status(502).json({ error: `${ai.problem() || 'AI did not answer.'} The standard reply is ready to use.` });
     if (wsHub) wsHub.emitToUser(userId, 'inquiry:updated', updated);
     res.json(updated);
   }));

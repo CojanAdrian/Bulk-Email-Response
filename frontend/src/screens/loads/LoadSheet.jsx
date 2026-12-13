@@ -297,7 +297,7 @@ function LoadSheet({
         {multiStop && (
           <p className="mt-4 flex flex-wrap items-center gap-2 text-[13px] text-text-muted">
             <span className="rounded-full bg-white px-2.5 py-0.5 text-[11.5px] font-bold tracking-[0.02em] text-black">{multiStop}</span>
-            {extraStops.length === 0 && <span>Add the extra stops in Edit so replies name their cities.</span>}
+            {extraStops.length === 0 && <span>Add the stops in Edit.</span>}
           </p>
         )}
 

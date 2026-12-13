@@ -97,17 +97,22 @@ function finish(text, model, json) {
 }
 
 const loadLine = (l) =>
-  `#${l.id} load ${l.load_number}: ${l.origin_city}, ${l.origin_state} -> ${l.dest_city}, ${l.dest_state}; pickup ${l.early_pu || '?'}; ${l.equipment || ''}`;
+  `#${l.id} load ${l.load_number}: ${l.origin_city}, ${l.origin_state} -> ${l.dest_city}, ${l.dest_state}; pickup ${l.early_pu || '?'}; ${l.equipment || ''}${
+    l.comment ? `; notes: ${String(l.comment).replace(/\s+/g, ' ').slice(0, 80)}` : ''
+  }`;
 
-// Reads one carrier email: which load it is about (from the given active
-// loads), MC, truck, where and when it is empty, any rate offered, and the
-// question it asks.
+const KINDS = ['inquiry', 'marketing', 'notification', 'other'];
+
+// Reads one carrier email: whether it is an inquiry at all, which load it
+// is about (from the given active loads), MC, truck, where and when it is
+// empty, any rate offered, and the question it asks.
 async function readInquiry({ subject, body, from }, loads) {
   const list = loads.slice(0, 250).map(loadLine).join('\n');
   const out = await generate(
-    `You read emails from trucking carriers to a freight broker. Reply with JSON only:
-{"load_id": number|null, "mc": string|null, "offer": number|null, "truck": string|null, "empty_at": string|null, "question": string|null}
-- load_id: the id (the number after #) of the broker's load the email is about, or null if unclear.
+    `You read emails that reach a freight broker's inbox. Reply with JSON only:
+{"kind": "inquiry"|"marketing"|"notification"|"other", "load_id": number|null, "mc": string|null, "offer": number|null, "truck": string|null, "empty_at": string|null, "question": string|null}
+- kind: "inquiry" only when a carrier or dispatcher asks about a load, offers a truck or quotes a rate. "marketing" for newsletters, promotions and product announcements; "notification" for automated system mail (receipts, alerts, tracking); "other" for anything else that is not a carrier asking about freight.
+- load_id: the id (the number after #) of the broker's load the email is about, matched by load number, cities, states, dates or equipment, or null if no load fits. Only for an inquiry.
 - offer: a rate in dollars the carrier offers, or null.
 - question: the carrier's actual question in a few words, or null.
 Broker's active loads:
@@ -119,8 +124,10 @@ ${String(body || '').slice(0, 3000)}`
   );
   if (!out) return null;
   const ids = new Set(loads.map((l) => l.id));
+  const kind = KINDS.includes(out.kind) ? out.kind : null;
   return {
-    load_id: ids.has(Number(out.load_id)) ? Number(out.load_id) : null,
+    kind,
+    load_id: kind !== 'inquiry' && kind !== null ? null : ids.has(Number(out.load_id)) ? Number(out.load_id) : null,
     mc: out.mc ? String(out.mc).replace(/\D/g, '').slice(0, 10) || null : null,
     offer: Number.isFinite(Number(out.offer)) && Number(out.offer) > 0 ? Math.round(Number(out.offer)) : null,
     truck: out.truck ? String(out.truck).slice(0, 120) : null,
@@ -131,15 +138,23 @@ ${String(body || '').slice(0, 3000)}`
 }
 
 // A reply that answers the carrier's actual question, built on the
-// standard reply text, never inventing facts the load does not have.
+// standard reply text plus the load's planning comment (lumper, straps,
+// tarps and the like), never inventing facts the load does not have.
 async function draftReply({ subject, body }, standardReply, load, showRate) {
+  const notes = load.comment ? String(load.comment).trim().slice(0, 600) : '';
   const out = await generate(
     `You are a freight broker answering a carrier's email. Write the reply body only (no subject, no signature), short and plain.
 Start from this standard reply, which lists the load's facts, and keep its lines:
 ---
 ${standardReply}
 ---
-${showRate ? `The rate you can offer is $${load.target_pay}. Never offer more.` : 'Do not state any rate; ask what rate they need.'}
+${
+  notes
+    ? `The load's planning comment, in the broker's shorthand: "${notes}"
+Add what a carrier needs to know from it (stops, lumper and who pays it, straps, tarps, team, hazmat, appointments, equipment needs) as short plain lines after the facts. Spell out shorthand you are sure of (1p1d = 1 pick, 1 drop; LUMP = lumper); keep anything unclear exactly as written. Leave out notes that are only for the broker.
+`
+    : ''
+}${showRate ? `The rate you can offer is $${load.target_pay}. Never offer more.` : 'Do not state any rate; ask what rate they need.'}
 Answer the carrier's question if the facts above answer it; if they do not, say you will check. Never invent facts.
 Carrier's email:
 Subject: ${subject}

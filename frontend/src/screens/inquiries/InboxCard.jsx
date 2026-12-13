@@ -46,7 +46,7 @@ function InboxCard() {
       {!status && !error && <p className="mt-3 text-[13px] text-text-muted">Checking connection...</p>}
       {status && !status.connected && (
         <>
-          <p className="mt-3 text-[13px] leading-snug text-text-muted">Connect Gmail so carrier emails about your loads show up here, matched and ready to answer.</p>
+          <p className="mt-3 text-[13px] leading-snug text-text-muted">Connect Gmail to see carrier emails here.</p>
           <button
             type="button"
             onClick={() => {
@@ -66,8 +66,7 @@ function InboxCard() {
           </p>
           <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.07] pt-3.5">
             <div>
-              <p className="text-[13px] font-semibold">Answer exact matches</p>
-              <p className="mt-0.5 text-[11.5px] leading-snug text-text-muted">Only when they quote one of your load numbers.</p>
+              <p className="text-[13px] font-semibold" title="Only when they quote one of your load numbers.">Auto-answer load # matches</p>
             </div>
             <Toggle checked={Boolean(status.autoSendEnabled)} onChange={(next) => run(setAutoSendEnabled(next))} disabled={busy} label="Auto-send confident matches" />
           </div>

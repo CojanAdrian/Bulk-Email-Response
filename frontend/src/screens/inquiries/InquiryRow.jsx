@@ -4,7 +4,7 @@ import RelativeTime from '../../components/RelativeTime';
 import SelectionCircle from '../../components/SelectionCircle';
 import { SHEET_SPRING } from '../../ui/Sheet';
 import { detectMultiStop, multiStopTagVariant } from '../../lib/lookupMessage';
-import { STATUS_LABELS, senderName, inquiryLoad } from './inquiryText';
+import { STATUS_LABELS, senderName, inquiryLoad, aiMatched, notInquiryLabel } from './inquiryText';
 import { useCarrierCheck } from '../../lib/carrierCheck';
 import { CarrierBadge } from './CarrierCheck';
 
@@ -66,9 +66,11 @@ function InquiryRow({ inquiry, showStatus, current, selecting, selected, busy = 
                 <span className="text-text">{inquiry.matched_load_load_number}</span>
                 {lane && <span> · {lane}</span>}
               </span>
-            ) : (
+            ) : notInquiryLabel(inquiry) ? null : (
               <span className="text-hot">No load matched</span>
             )}
+            {aiMatched(inquiry) && <span className="rounded-full bg-accent/15 px-2 py-px font-semibold text-accent">AI match</span>}
+            {notInquiryLabel(inquiry) && <span className="rounded-full bg-white/[0.08] px-2 py-px font-medium text-text-muted">{notInquiryLabel(inquiry)}</span>}
             {Boolean(inquiry.ref_mismatch) && <span className="rounded-full bg-hot/15 px-2 py-px font-medium text-hot">Different load?</span>}
             {multiStop && <span className={`rounded-full px-2 py-px font-bold tracking-[0.02em] ${stopTone}`}>{multiStop}</span>}
           </div>
