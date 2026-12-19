@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nightline · Board v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0C0C0D; --s1:#141415; --s2:#1C1C1E; --s3:#232326; --ln:rgba(242,241,236,.06); --ln2:rgba(242,241,236,.12);
+  --t1:#F2F1EC; --t2:rgba(242,241,236,.62); --t3:rgba(242,241,236,.38); --t4:rgba(242,241,236,.16);
+  --y:#FFD24A; --g:#4BD88A; --r:#FF5446;
+  --ez:cubic-bezier(.19,1,.22,1); --mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--t1);font:400 13px/1.4 'Inter Tight',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;background:none;border:0;outline:none}
+button{cursor:pointer}
+.app{display:grid;grid-template-rows:52px 46px auto 1fr;height:100%}
+.mono{font-family:var(--mono)}
+
+/* top */
+.top{display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--ln)}
+.l{display:flex;align-items:center;gap:30px}
+.wm{font:600 12.5px 'Inter Tight';letter-spacing:.32em}
+.nav{display:flex;gap:2px}
+.nav a{padding:6px 11px;border-radius:7px;color:var(--t3);cursor:pointer}
+.nav a:hover{color:var(--t1)} .nav a.on{color:var(--t1);background:var(--s2)}
+.tright{display:flex;align-items:center;gap:14px}
+.search{display:flex;align-items:center;gap:9px;width:260px;height:32px;padding:0 11px;border-radius:8px;background:var(--s1);border:1px solid var(--ln);transition:border-color .2s,width .5s var(--ez)}
+.search:focus-within{border-color:var(--ln2);width:340px}
+.search input{flex:1;font-size:13px} .search input::placeholder{color:var(--t3)}
+kbd{font:500 10.5px var(--mono);color:var(--t3);border:1px solid var(--ln2);border-radius:4px;padding:1px 5px}
+.me{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--t2)}
+.av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 10px var(--mono);color:#111}
+
+/* view tabs */
+.vtabs{display:flex;align-items:center;gap:2px;padding:0 16px;border-bottom:1px solid var(--ln);overflow-x:auto;scrollbar-width:none}
+.vt{position:relative;display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;color:var(--t3);white-space:nowrap;transition:color .2s}
+.vt:hover{color:var(--t1)}
+.vt.on{color:var(--t1)}
+.vt.on::after{content:'';position:absolute;left:10px;right:10px;bottom:-1px;height:2px;background:var(--t1);border-radius:2px}
+.vt .n{font:500 11px var(--mono);color:var(--t3);min-width:18px;text-align:center;padding:1px 5px;border-radius:5px;background:var(--s2)}
+.vt.on .n{color:var(--t1)}
+.vt .sh{font-size:10px;color:var(--t3)}
+.vt .x{opacity:0;font-size:11px;color:var(--t3);margin-left:-2px;transition:opacity .2s}
+.vt:hover .x{opacity:1} .vt .x:hover{color:var(--t1)}
+.vt.mine .n{background:var(--t1);color:var(--bg)}
+.vt.bump .n{animation:bump .6s var(--ez)}
+@keyframes bump{40%{transform:scale(1.35);background:var(--r);color:#fff}}
+.addv{height:30px;padding:0 11px;margin-left:6px;border-radius:7px;color:var(--t3);border:1px dashed var(--ln2);white-space:nowrap}
+.addv:hover{color:var(--t1);border-color:var(--t2)}
+
+/* summary of current view */
+.sum{display:flex;align-items:center;justify-content:space-between;padding:14px 24px 12px}
+.facts{display:flex;gap:34px}
+.f .v{font:500 22px var(--mono);line-height:1}
+.f .k{margin-top:6px;font:500 10px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--t3)}
+.f.y .v{color:var(--y)} .f.r .v{color:var(--r)} .f.g .v{color:var(--g)}
+.vdesc{font:400 11.5px var(--mono);color:var(--t3);text-align:right}
+.vdesc b{color:var(--t2);font-weight:500}
+
+/* board */
+.board{position:relative;overflow:hidden;display:flex;border-top:1px solid var(--ln)}
+.list{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.08) transparent}
+.cols,.row{display:grid;grid-template-columns:8px 58px 48px minmax(0,1fr) 66px minmax(0,150px) 58px 28px 128px;gap:14px;align-items:center;padding:0 24px}
+.cols{position:sticky;top:0;z-index:3;height:32px;background:var(--bg);font:500 9.5px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--t3);border-bottom:1px solid var(--ln)}
+.cols .rt,.row .rt{text-align:right}
+.grp{position:sticky;top:32px;z-index:2;display:flex;align-items:center;gap:10px;height:32px;padding:0 24px;background:rgba(12,12,13,.95);backdrop-filter:blur(6px);font:500 10px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--t2);border-bottom:1px solid var(--ln)}
+.grp i{width:6px;height:6px;border-radius:50%} .grp span{color:var(--t3)}
+.row{height:52px;border-bottom:1px solid var(--ln);cursor:pointer;position:relative;transition:background .15s}
+.row:hover{background:rgba(242,241,236,.028)}
+.row.sel{background:rgba(242,241,236,.05)}
+.row.sel::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--t1)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--t3)}
+.row.open .dot{background:var(--y)} .row.road .dot{background:var(--g)} .row.cov .dot{background:var(--t1)} .row.done .dot{background:var(--t4)}
+.row.late .dot{background:var(--r);box-shadow:0 0 9px var(--r);animation:pl 1.4s infinite}
+@keyframes pl{50%{opacity:.35}}
+.tm{font:500 12.5px var(--mono)} .tm small{display:block;font-size:9.5px;color:var(--t3);font-weight:400;letter-spacing:.06em}
+.tm.today small{color:var(--y)}
+.id{font:400 11.5px var(--mono);color:var(--t3)}
+.lane{min-width:0}
+.lane .c{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+.lane .c i{font-style:normal;color:var(--t3);margin:0 6px}
+.lane .c small{color:var(--t3);font:400 10.5px var(--mono);margin-left:3px}
+.lane .s{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:400 11px var(--mono);color:var(--t3)}
+.lane .trk{position:relative;height:9px;margin-top:5px;max-width:420px}
+.trk .rail{position:absolute;left:0;right:0;top:4px;height:1px;background:var(--ln2)}
+.trk .fill{position:absolute;left:0;top:4px;height:1px;background:var(--g);transition:width 1.6s var(--ez)}
+.trk .mk{position:absolute;top:4px;width:7px;height:7px;margin:-3px 0 0 -3.5px;border-radius:50%;background:var(--g);box-shadow:0 0 0 3px rgba(75,216,138,.16);transition:left 1.6s var(--ez)}
+.late .trk .fill{background:var(--r)} .late .trk .mk{background:var(--r);box-shadow:0 0 0 3px rgba(255,84,70,.2)}
+.money{font:400 12.5px var(--mono)} .money small{display:block;font-size:10px;color:var(--t3)}
+.car{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.car small{display:block;font:400 10.5px var(--mono);color:var(--t3)}
+.car.none{font:500 10.5px var(--mono);letter-spacing:.08em;color:var(--y)}
+.mg{font:500 12.5px var(--mono)} .mg.lo{color:var(--r)}
+.rep{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 9px var(--mono);color:#111}
+.st{font:500 10.5px var(--mono);letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st small{display:block;font-size:10px;letter-spacing:0;color:var(--t3);font-weight:400}
+.open .st{color:var(--y)} .road .st{color:var(--g)} .late .st{color:var(--r)} .cov .st{color:var(--t2)} .done .st{color:var(--t3)} .st .bad{color:var(--r)}
+.lock{display:inline-flex;align-items:center;gap:5px;font:500 10px var(--mono);color:var(--t2)}
+.pin{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--t3);opacity:0;transition:opacity .15s}
+.row:hover .pin{opacity:1} .pin:hover{background:var(--s3);color:var(--t1)} .pin.on{opacity:1;color:var(--t1)}
+.row.flash{animation:fl 1.6s var(--ez)}
+@keyframes fl{0%{background:rgba(255,210,74,.13)}100%{background:transparent}}
+.row.out{animation:out .9s var(--ez) forwards;pointer-events:none}
+@keyframes out{0%{background:rgba(255,84,70,.12)}40%{opacity:1;transform:none;height:52px}100%{opacity:0;transform:translateX(40px);height:0;border-width:0}}
+.row.in{animation:rin .6s var(--ez) both}
+@keyframes rin{from{opacity:0;transform:translateY(6px)}}
+.empty{padding:60px 24px;text-align:center;color:var(--t3)}
+.empty b{display:block;color:var(--t1);font-weight:500;font-size:15px;margin-bottom:6px}
+
+/* detail */
+.det{width:0;flex:none;overflow:hidden;border-left:1px solid var(--ln);background:var(--s1);transition:width .6s var(--ez)}
+.det.on{width:min(470px,42vw)}
+.dw{width:min(470px,42vw);height:100%;overflow-y:auto;scrollbar-width:none;padding:22px 26px 26px;opacity:0;transform:translateX(20px);transition:opacity .35s,transform .7s var(--ez)}
+.det.on .dw{opacity:1;transform:none;transition-delay:.12s}
+.board.split .cols,.board.split .row{grid-template-columns:8px 58px minmax(0,1fr) minmax(0,120px) 28px}
+.board.split .row>:nth-child(3),.board.split .row>:nth-child(5),.board.split .row>:nth-child(7),.board.split .row>:nth-child(9),
+.board.split .cols>:nth-child(3),.board.split .cols>:nth-child(5),.board.split .cols>:nth-child(7),.board.split .cols>:nth-child(9){display:none}
+.dh{display:flex;justify-content:space-between;align-items:center;font:500 10.5px var(--mono);letter-spacing:.12em;color:var(--t3)}
+.dh button{width:26px;height:26px;border-radius:7px;color:var(--t3)} .dh button:hover{background:var(--s2);color:var(--t1)}
+.dt{margin-top:18px;font:300 28px/1.08 'Inter Tight';letter-spacing:-.02em}
+.dt i{font-style:normal;color:var(--t3);margin:0 8px}
+.dsub{margin-top:8px;font:400 12px var(--mono);color:var(--t3)}
+.kv{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:20px;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
+.kv div{padding:13px 0;font:500 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--t3)}
+.kv div+div{padding-left:14px;border-left:1px solid var(--ln)}
+.kv b{display:block;margin-top:6px;font:400 17px 'Inter Tight';text-transform:none;letter-spacing:0;color:var(--t1)}
+.kv b.g{color:var(--g)} .kv b.r{color:var(--r)} .kv b.y{color:var(--y)}
+.sec{margin-top:22px}
+.sec h4{font:500 9.5px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--t3);font-weight:500;margin-bottom:8px;display:flex;justify-content:space-between}
+.li{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--ln)}
+.li:first-of-type{border-top:0}
+.li small{display:block;color:var(--t3);font-size:11.5px;margin-top:1px}
+.li .v{font:400 12.5px var(--mono);text-align:right}
+.li .v.g{color:var(--g)} .li .v.r{color:var(--r)} .li .v.y{color:var(--y)}
+.cr{display:grid;grid-template-columns:36px 1fr auto auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--ln)}
+.cr:first-of-type{border-top:0}
+.cr .p{font:500 15px var(--mono);color:var(--y)}
+.cr small{display:block;color:var(--t3);font-size:11.5px}
+.cr .v{font:400 12.5px var(--mono)}
+.cr button{height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--ln2);font-size:12px}
+.cr button:hover{border-color:var(--t2)}
+.bigtrk{position:relative;height:30px;margin:18px 0 0}
+.bigtrk .rail{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:var(--ln2)}
+.bigtrk .fill{position:absolute;left:0;top:50%;height:2px;margin-top:-1px;background:var(--g);width:0;transition:width 1.3s var(--ez) .25s}
+.bigtrk .mk{position:absolute;top:50%;left:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--g);box-shadow:0 0 0 5px rgba(75,216,138,.15),0 0 18px rgba(75,216,138,.5);transition:left 1.3s var(--ez) .25s}
+.det.late .bigtrk .fill{background:var(--r)} .det.late .bigtrk .mk{background:var(--r);box-shadow:0 0 0 5px rgba(255,84,70,.15),0 0 18px rgba(255,84,70,.5)}
+.miles{display:flex;justify-content:space-between;font:400 10.5px var(--mono);color:var(--t3);margin-top:2px}
+.acts{display:flex;gap:8px;margin-top:20px}
+.acts button{flex:1;height:40px;border-radius:9px;border:1px solid var(--ln2);font-weight:500}
+.acts button:hover{border-color:var(--t2)}
+.acts button.p{background:var(--t1);color:var(--bg);border-color:var(--t1)}
+.det.late .acts button.p{background:var(--r);border-color:var(--r);color:#fff}
+.det.open .acts button.p{background:var(--y);border-color:var(--y);color:#111}
+
+/* view builder */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);display:none;place-items:center;opacity:0;transition:opacity .3s}
+.scrim.on{display:grid} .scrim.vis{opacity:1}
+.vb{width:min(640px,92vw);max-height:86vh;overflow-y:auto;background:var(--s1);border:1px solid var(--ln2);border-radius:14px;padding:24px 26px;transform:translateY(12px) scale(.98);transition:transform .5s var(--ez);scrollbar-width:none}
+.scrim.vis .vb{transform:none}
+.vb h3{font:500 17px 'Inter Tight'}
+.vb .hint{color:var(--t3);font-size:12.5px;margin-top:4px}
+.vb .lbl{font:500 9.5px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--t3);margin:20px 0 8px}
+.vb .name{width:100%;height:40px;padding:0 12px;border-radius:9px;background:var(--bg);border:1px solid var(--ln2);font-size:14px}
+.vb .name:focus{border-color:var(--t2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:30px;padding:0 11px;border-radius:15px;border:1px solid var(--ln2);color:var(--t2);font-size:12.5px;transition:all .15s}
+.chip:hover{color:var(--t1)}
+.chip.on{background:var(--t1);color:var(--bg);border-color:var(--t1)}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pre{text-align:left;padding:11px 13px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);transition:border-color .2s}
+.pre:hover{border-color:var(--t2)}
+.pre b{display:block;font-weight:500;font-size:13px} .pre small{color:var(--t3);font-size:11.5px}
+.vbf{display:flex;justify-content:space-between;align-items:center;margin-top:24px;padding-top:18px;border-top:1px solid var(--ln)}
+.tog{display:flex;align-items:center;gap:10px;color:var(--t2);font-size:12.5px;cursor:pointer}
+.tog i{width:32px;height:18px;border-radius:9px;background:var(--s3);position:relative;transition:background .2s}
+.tog i::after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--t2);transition:transform .25s var(--ez),background .2s}
+.tog.on i{background:var(--g)} .tog.on i::after{transform:translateX(14px);background:#fff}
+.vbf .b{display:flex;gap:8px}
+.vbf button.btn{height:38px;padding:0 16px;border-radius:9px;border:1px solid var(--ln2)}
+.vbf button.p{background:var(--t1);color:var(--bg);border-color:var(--t1);font-weight:500}
+.cnt{font:400 11.5px var(--mono);color:var(--t3);margin-top:10px}
+.cnt b{color:var(--t1);font-weight:500}
+
+.toast{position:fixed;right:24px;bottom:24px;z-index:60;max-width:360px;background:var(--s2);border:1px solid var(--ln2);padding:12px 14px;border-radius:10px;display:flex;gap:10px;align-items:flex-start;animation:tin .5s var(--ez);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.toast .av{flex:none;width:22px;height:22px;font-size:8.5px}
+.toast small{display:block;color:var(--t3);font-size:11.5px;margin-top:1px}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="l"><div class="wm">NIGHTLINE</div><nav class="nav"><a class="on">Loads</a><a>Carriers</a><a>Customers</a><a>Inbox</a><a>Money</a><a>Reports</a></nav></div>
+    <div class="tright"><label class="search"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity=".45"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input placeholder="Search load, city, carrier, customer"><kbd>/</kbd></label>
+      <div class="me"><span class="av" style="background:#F2F1EC">AC</span></div></div>
+  </header>
+  <nav class="vtabs"></nav>
+  <section class="sum"><div class="facts"></div><div class="vdesc"></div></section>
+  <section class="board">
+    <div class="list"><div class="cols"><span></span><span>Pickup</span><span>Load</span><span>Lane</span><span class="rt">Rate</span><span>Carrier · pay</span><span class="rt">Margin</span><span>Rep</span><span>Status</span></div><div class="rows"></div></div>
+    <aside class="det"><div class="dw"></div></aside>
+  </section>
+</div>
+
+<div class="scrim"><div class="vb">
+  <h3>New view</h3><div class="hint">Pick a preset or build your own. Views are saved as tabs; share one and the whole team can open it.</div>
+  <div class="lbl">Start from a preset</div><div class="presets"></div>
+  <div class="lbl">Name</div><input class="name" placeholder="e.g. Reefers out of Texas">
+  <div class="lbl">Status</div><div class="chips" data-f="st"></div>
+  <div class="lbl">Whose loads</div><div class="chips" data-f="who" data-one="1"></div>
+  <div class="lbl">Pickup</div><div class="chips" data-f="day"></div>
+  <div class="lbl">Equipment</div><div class="chips" data-f="eq"></div>
+  <div class="lbl">Extra</div><div class="chips" data-f="x"></div>
+  <div class="cnt"></div>
+  <div class="vbf"><div class="tog" id="share"><i></i>Share with team</div><div class="b"><button class="btn" id="vbc">Cancel</button><button class="btn p" id="vbs">Save view</button></div></div>
+</div></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+
+/* ---------- team & data ---------- */
+const ME='AC';
+const REPS={AC:['Adrian C.','#F2F1EC'],MR:['Maria R.','#9FD3FF'],JT:['Jon T.','#FFB38A'],DK:['Dana K.','#C9B6FF'],SL:['Sam L.','#9BE3C3']};
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(rnd()*a.length)];
+const CITIES=[['Chicago','IL'],['Atlanta','GA'],['Dallas','TX'],['Memphis','TN'],['Laredo','TX'],['Columbus','OH'],['Newark','NJ'],['Charlotte','NC'],['Seattle','WA'],['Denver','CO'],['Kansas City','MO'],['Los Angeles','CA'],['Phoenix','AZ'],['Miami','FL'],['Nashville','TN'],['Houston','TX'],['Indianapolis','IN'],['Detroit','MI'],['Louisville','KY'],['Savannah','GA'],['Jacksonville','FL'],['Salt Lake City','UT'],['Fresno','CA'],['St. Louis','MO'],['Harrisburg','PA'],['Allentown','PA'],['Minneapolis','MN'],['Omaha','NE'],['El Paso','TX'],['Orlando','FL'],['Richmond','VA'],['Portland','OR'],['Little Rock','AR'],['Birmingham','AL']];
+const CARS=['Ruiz Freight','Blue Ox Lines','K&T Carriers','Hale Logistics','Copper Mesa','Front Range','Desert Line','River City','Gulf Run','Sunline','Peach State','Garden State Haul','Cascade Reefer','Lakeshore Freight','Prairie Wind','Iron Horse','Granite Trans','Northbound','Red Rock Hauling','Bayou Express'];
+const CUST=['Midwest Paper Co.','Pacific Home Goods','Sunrise Foods','Atlas Building Supply','Northstar Beverage','Keystone Plastics','Delta Produce','Summit Steel'];
+const EQN={V:'Van',R:'Reefer',F:'Flatbed'};
+const DAYS=['Today','Tomorrow','Sun 21','Mon 22'];
+const L=[];
+for(let i=0;i<300;i++){let o=pick(CITIES),d=pick(CITIES);while(d===o)d=pick(CITIES);
+  const r=rnd(),st=r<.01?'late':r<.27?'open':r<.67?'road':r<.87?'cov':'done';
+  const mi=Math.round(220+rnd()*1900),rate=Math.round(mi*(2.1+rnd()*.9)/10)*10,pay=Math.round(rate*(.8+rnd()*.12)/10)*10;
+  const day=st==='road'||st==='late'||st==='done'?0:(st==='open'?(rnd()<.4?0:1+Math.floor(rnd()*3)):Math.floor(rnd()*3));
+  const h=6+Math.floor(rnd()*14),mm=pick(['00','30','00','15','45']);
+  const owner=pick(['AC','AC','MR','JT','DK','SL']);
+  const cby=st==='open'?null:pick(['AC','MR','JT','DK','SL','AC']);
+  L.push({id:String(48100+i*3+Math.floor(rnd()*3)),o,d,mi,eq:pick(['V','V','V','R','R','F']),wt:Math.round(18+rnd()*26),cust:pick(CUST),
+    st,day,pu:`${String(h).padStart(2,'0')}:${mm}`,rate,pay:st==='open'?null:pay,target:Math.round(rate*.85/10)*10,
+    car:st==='open'?null:pick(CARS),owner,cby,
+    posted:st==='open'?(rnd()<.75?(rnd()<.6?'DAT · TS':'DAT'):null):null,
+    work:st==='open'&&rnd()<.25?pick(['MR','JT','DK']):null,
+    prog:st==='road'?.06+rnd()*.88:st==='late'?.03+rnd()*.08:0,
+    eta:`${String((h+Math.floor(mi/55))%24).padStart(2,'0')}:${mm}`,
+    pod:st==='done'?rnd()<.65:false,inv:st==='done'&&rnd()<.4})}
+L[0]=Object.assign(L[0],{o:['Laredo','TX'],d:['Columbus','OH'],mi:1420,st:'late',day:0,pu:'06:00',car:'Copper Mesa',rate:3600,pay:3150,cby:'AC',prog:.04,late:'Not moving 3 h'});
+L[1]=Object.assign(L[1],{o:['Chicago','IL'],d:['Atlanta','GA'],mi:716,st:'open',day:0,pu:'18:00',car:null,pay:null,rate:2350,target:1950,owner:'AC',work:null,posted:'DAT · TS',cust:'Midwest Paper Co.'});
+/* my board: loads I'm working (pinned) */
+const MY=new Set(L.filter(l=>l.st==='open'&&(l.owner===ME)&&rnd()<.7).map(l=>l.id));MY.add(L[1].id);
+
+/* ---------- views ---------- */
+const PRESETS={
+ sameday:{name:'Same-day',f:{st:['open'],day:['Today']},d:'Open loads picking up today'},
+ mycov:{name:'My covered',f:{st:['cov','road','late'],who:['Covered by me']},d:'Loads I booked that are not delivered'},
+ late:{name:'Problems',f:{st:['late'],x:['Missing POD']},d:'Late trucks and missing PODs'},
+ tmrw:{name:'Uncovered tomorrow',f:{st:['open'],day:['Tomorrow']},d:'Plan ahead for tomorrow'},
+ reefer:{name:'Reefer',f:{eq:['Reefer']},d:'Every reefer load'},
+ transit:{name:'In transit',f:{st:['road','late']},d:'Every truck on the road'},
+ pod:{name:'Missing POD',f:{x:['Missing POD']},d:'Delivered, no proof of delivery yet'},
+ notposted:{name:'Not posted',f:{st:['open'],x:['Not posted']},d:'Open loads missing from load boards'},
+};
+let views=[{id:'all',name:'All loads',f:{},sys:1,shared:1},{id:'my',name:'My board',sys:1,my:1},
+  {id:'v1',name:'Same-day',f:PRESETS.sameday.f,shared:1},{id:'v2',name:'My covered',f:PRESETS.mycov.f},{id:'v3',name:'Problems',f:PRESETS.late.f,shared:1}];
+let cur='my',sel=null,q='';
+const STN={open:'Open',cov:'Covered',road:'In transit',late:'Late',done:'Delivered'};
+function match(l,v){if(v.my)return MY.has(l.id)||((l.cby===ME)&&l.st!=='done');const f=v.f||{};
+  if(f.st&&f.st.length&&!f.st.includes(l.st))return false;
+  if(f.day&&f.day.length&&!f.day.includes(DAYS[l.day]))return false;
+  if(f.eq&&f.eq.length&&!f.eq.includes(EQN[l.eq]))return false;
+  if(f.who&&f.who.length){const w=f.who[0];if(w==='My customers'&&l.owner!==ME)return false;if(w==='Covered by me'&&l.cby!==ME)return false;if(w==='Team'&&l.owner===ME)return false}
+  if(f.x&&f.x.length){const okx=f.x.some(x=>x==='Missing POD'?(l.st==='done'&&!l.pod):x==='Not posted'?(l.st==='open'&&!l.posted):x==='Low margin'?((l.rate-(l.pay||l.target))/l.rate<.1):x==='Not invoiced'?(l.st==='done'&&!l.inv):false);
+    const onlyX=!(f.st&&f.st.length);if(onlyX&&!okx)return false;if(!onlyX&&!okx&&!f.st.includes(l.st))return false;if(!onlyX&&f.x.includes('Missing POD')&&l.st==='done'&&l.pod)return false}
+  return true}
+const inView=v=>L.filter(l=>match(l,v)&&(!q||(l.id+l.o[0]+l.d[0]+(l.car||'')+l.cust).toLowerCase().includes(q)));
+function describe(v){if(v.my)return'<b>Your board</b> · loads you\'re working and loads you covered. Covered by a teammate → removed automatically.';
+  const f=v.f||{},p=[];if(f.st&&f.st.length)p.push(f.st.map(s=>STN[s]).join(', '));if(f.day&&f.day.length)p.push('pickup '+f.day.join(', '));if(f.eq&&f.eq.length)p.push(f.eq.join(', '));if(f.who&&f.who.length)p.push(f.who[0]);if(f.x&&f.x.length)p.push(f.x.join(', '));
+  return(p.length?p.join(' · '):'Every load, every rep')+(v.shared?' · <b>shared with team</b>':' · only you')}
+
+/* ---------- render tabs ---------- */
+function renderTabs(){$('.vtabs').innerHTML=views.map(v=>`<button class="vt ${v.id===cur?'on':''} ${v.my?'mine':''}" data-id="${v.id}">${v.name}<span class="n">${inView(v).filter(l=>v.my||v.id!=='all'||l.st!=='done').length}</span>${v.shared&&!v.sys?'<span class="sh" title="Shared with team">◎</span>':''}${v.sys?'':'<span class="x" data-x="'+v.id+'">✕</span>'}</button>`).join('')+'<button class="addv">+ New view</button>';
+  $$('.vt').forEach(b=>b.onclick=e=>{if(e.target.dataset.x){views=views.filter(v=>v.id!==e.target.dataset.x);if(cur===e.target.dataset.x)cur='my';renderAll(true);return}cur=b.dataset.id;closeDet();renderAll(true)});
+  $('.addv').onclick=openVB}
+
+/* ---------- rows ---------- */
+const dayLbl=l=>DAYS[l.day].toUpperCase();
+function rowHTML(l){const m=l.rate-(l.pay||l.target),mp=m/l.rate;
+  const laneSub=l.st==='road'||l.st==='late'?`<div class="trk"><span class="rail"></span><span class="fill" style="width:${l.prog*100}%"></span><span class="mk" style="left:${l.prog*100}%"></span></div>`
+    :`<div class="s">${l.cust} · ${EQN[l.eq]} · ${l.mi.toLocaleString()} mi · ${l.wt}k lb</div>`;
+  const car=l.st==='open'?`<span class="car none">${l.work?`<span class="lock" title="${REPS[l.work][0]} is working this load"><span class="rep" style="width:16px;height:16px;font-size:7px;background:${REPS[l.work][1]}">${l.work}</span>WORKING</span>`:'NO CARRIER'}<small style="letter-spacing:0;color:var(--t3);font-weight:400">target ${money(l.target)}</small></span>`
+    :`<span class="car">${l.car}<small>${money(l.pay)}${l.cby?` · by ${l.cby}`:''}</small></span>`;
+  const st=l.st==='open'?(l.posted?`POSTED<small>${l.posted}</small>`:`<span class="bad">NOT POSTED</span><small>not on any board</small>`)
+    :l.st==='cov'?`BOOKED<small>pickup ${DAYS[l.day].toLowerCase()} ${l.pu}</small>`
+    :l.st==='road'?`ETA ${l.eta}<small>${Math.round(l.prog*100)}% · on time</small>`
+    :l.st==='late'?`${(l.late||'RUNNING LATE').toUpperCase()}<small>pickup was ${l.pu}</small>`
+    :(l.pod?`POD ✓<small>${l.inv?'invoiced':'ready to invoice'}</small>`:`<span class="bad">POD MISSING</span><small>delivered today</small>`);
+  return`<div class="row ${l.st} ${sel===l.id?'sel':''}" data-id="${l.id}"><span class="dot"></span>
+   <div class="tm ${l.day===0&&l.st==='open'?'today':''}">${l.st==='done'?'—':l.pu}<small>${l.st==='done'?'DELIVERED':dayLbl(l)}</small></div><span class="id">${l.id}</span>
+   <div class="lane"><div class="c">${l.o[0]}<small>${l.o[1]}</small><i>→</i>${l.d[0]}<small>${l.d[1]}</small></div>${laneSub}</div>
+   <div class="money rt">${money(l.rate)}<small>${(l.rate/l.mi).toFixed(2)}/mi</small></div>${car}
+   <span class="mg rt ${mp<.1?'lo':''}">${l.st==='open'?'~':''}${money(m)}</span>
+   <span class="rep" style="background:${REPS[l.owner][1]}" title="${REPS[l.owner][0]}">${l.owner}</span><span class="st">${st}</span>
+   ${l.st==='open'?`<button class="pin ${MY.has(l.id)?'on':''}" title="${MY.has(l.id)?'Remove from':'Add to'} My board">${MY.has(l.id)?'★':'☆'}</button>`:''}</div>`}
+const GROUPS=[['late','Late','var(--r)'],['open','Open · needs a carrier','var(--y)'],['cov','Covered · waiting for pickup','var(--t1)'],['road','In transit','var(--g)'],['done','Delivered today','var(--t4)']];
+function renderRows(anim){const v=views.find(x=>x.id===cur),ls=inView(v).filter(l=>v.my||cur!=='all'||l.st!=='done'||true);
+  let h='',n=0;GROUPS.forEach(([k,name,c])=>{const g=ls.filter(l=>l.st===k).sort((a,b)=>a.day-b.day||a.pu.localeCompare(b.pu));if(!g.length)return;
+    h+=`<div class="grp"><i style="background:${c}"></i>${name}<span>${g.length}</span></div>`+g.map(l=>rowHTML(l).replace('class="row ',`style="animation-delay:${Math.min(n++,20)*18}ms" class="row ${anim?'in ':''}`)).join('')});
+  $('.rows').innerHTML=h||`<div class="empty"><b>${v.my?'Your board is empty':'Nothing here right now'}</b>${v.my?'Star ☆ any open load to add it to your board.':'Loads that match this view will show up here live.'}</div>`;
+  const open=ls.filter(l=>l.st==='open'),today=open.filter(l=>l.day===0),late=ls.filter(l=>l.st==='late'||(l.st==='done'&&!l.pod)),mg=ls.filter(l=>l.pay).reduce((s,l)=>s+l.rate-l.pay,0);
+  $('.facts').innerHTML=`<div class="f"><div class="v">${ls.length}</div><div class="k">Loads</div></div><div class="f y"><div class="v">${open.length}</div><div class="k">Uncovered</div></div><div class="f y"><div class="v">${today.length}</div><div class="k">Uncovered, due today</div></div><div class="f r"><div class="v">${late.length}</div><div class="k">Problems</div></div><div class="f"><div class="v">${money(mg)}</div><div class="k">Booked margin</div></div>`;
+  $('.vdesc').innerHTML=describe(v)}
+function renderAll(anim){renderTabs();renderRows(anim)}
+$('.rows').addEventListener('click',e=>{const p=e.target.closest('.pin');const r=e.target.closest('.row');if(!r)return;
+  if(p){e.stopPropagation();const id=r.dataset.id;if(MY.has(id)){MY.delete(id);toast(ME,'Removed from My board',`#${id}`)}else{MY.add(id);toast(ME,'Added to My board',`#${id}`)}renderAll(false);return}
+  openDet(r.dataset.id)});
+
+/* ---------- detail ---------- */
+function openDet(id){const l=L.find(x=>x.id===id);if(!l)return;sel=id;$$('.row.sel').forEach(r=>r.classList.remove('sel'));const rr=$(`.row[data-id="${id}"]`);rr&&rr.classList.add('sel');
+  $('.det').className='det on '+l.st;$('.board').classList.add('split');const m=l.rate-(l.pay||l.target);
+  const head=`<div class="dh"><span>#${l.id} · ${EQN[l.eq].toUpperCase()} · ${l.wt}K LB · ${l.mi.toLocaleString()} MI</span><button title="Close (Esc)">✕</button></div>
+   <div class="dt">${l.o[0]}, ${l.o[1]}<i>→</i><br>${l.d[0]}, ${l.d[1]}</div><div class="dsub">${l.cust} · rep ${REPS[l.owner][0]}</div>`;
+  let kv,body;
+  if(l.st==='open'){kv=[['Pickup',`${DAYS[l.day]} ${l.pu}`,l.day===0?'y':''],['Customer pays',money(l.rate),''],['Target pay',money(l.target),'']];
+    const cs=[['Ruiz Freight',92,l.target,'Ran this lane 9× with you'],['Blue Ox Lines',81,l.target+60,'Truck empty in '+l.o[0]+' tomorrow'],['K&T Carriers',74,l.target+110,'4 loads with you, 100% on time']];
+    body=`${l.work?`<div class="sec"><div class="li"><div>${REPS[l.work][0]} is working this load<small>Started 12 min ago · you can still view it</small></div><span class="rep" style="background:${REPS[l.work][1]}">${l.work}</span></div></div>`:''}
+     <div class="sec"><h4><span>Best carriers</span><span>fit</span></h4>${cs.map(c=>`<div class="cr"><span class="p">${c[1]}</span><div>${c[0]}<small>${c[3]}</small></div><span class="v">${money(c[2])}</span><button>Offer</button></div>`).join('')}</div>
+     <div class="sec"><h4>Posting</h4><div class="li"><div>${l.posted?'Live on '+l.posted:'Not posted'}<small>${l.posted?'Posted 08:12 · refreshed 2 h ago':'Carriers can\'t see this load yet'}</small></div><span class="v ${l.posted?'':'r'}">${l.posted?'Live':'Off'}</span></div></div>
+     <div class="acts"><button class="p" data-a="book">Book carrier</button><button data-a="pin">${MY.has(l.id)?'Remove from My board':'Add to My board'}</button></div>`}
+  else if(l.st==='done'){kv=[['Delivered','Today 11:20',''],['Customer pays',money(l.rate),''],['Margin',money(m),'']];
+    body=`<div class="sec"><h4>Close-out</h4><div class="li"><div>Proof of delivery<small>${l.pod?'Received from driver 11:42':'Not received yet'}</small></div><span class="v ${l.pod?'g':'r'}">${l.pod?'Received':'Missing'}</span></div><div class="li"><div>Customer invoice<small>${l.cust}</small></div><span class="v ${l.inv?'g':''}">${l.inv?'Sent':'Ready'}</span></div><div class="li"><div>Carrier pay<small>${l.car} · standard 30 days</small></div><span class="v">${money(l.pay)}</span></div></div>
+     <div class="acts"><button class="p">${l.pod?(l.inv?'View invoice':'Send invoice'):'Request POD'}</button></div>`}
+  else{kv=l.st==='cov'?[['Pickup',`${DAYS[l.day]} ${l.pu}`,''],['Carrier pay',money(l.pay),''],['Margin',money(m),m/l.rate<.1?'r':'']]
+     :[[l.st==='late'?'Pickup was':'ETA',l.st==='late'?'Today '+l.pu:l.eta,l.st==='late'?'r':'g'],['Carrier pay',money(l.pay),''],['Margin',money(m),'']];
+    body=`${l.st!=='cov'?`<div class="bigtrk"><span class="rail"></span><span class="fill"></span><span class="mk"></span></div><div class="miles"><span>${Math.round(l.prog*l.mi)} mi done</span><span>${Math.round((1-l.prog)*l.mi)} mi left</span></div>`:''}
+     <div class="sec"><h4>Carrier</h4><div class="li"><div>${l.car}<small>MC 1${l.id.slice(1)} · insurance valid · booked by ${REPS[l.cby][0]}</small></div><span class="v">${money(l.pay)}</span></div><div class="li"><div>Driver<small>(312) 555-01${l.id.slice(-2)} · truck 4${l.id.slice(-3)}</small></div><span class="v ${l.st==='late'?'r':'g'}">${l.st==='late'?'No answer':'Reachable'}</span></div>
+     ${l.st!=='cov'?`<div class="li"><div>Last location<small>${l.st==='late'?'03:12 · 140 mi from shipper':'4 min ago · ELD'}</small></div><span class="v ${l.st==='late'?'r':''}">${l.st==='late'?'Stopped':'Moving'}</span></div>`:''}</div>
+     <div class="acts"><button class="p">${l.st==='late'?'Call driver':l.st==='cov'?'Send dispatch':'Update customer'}</button><button>${l.st==='late'?'Find backup':'Check call'}</button></div>`}
+  $('.dw').innerHTML=head+`<div class="kv">${kv.map(k=>`<div>${k[0]}<b class="${k[2]}">${k[1]}</b></div>`).join('')}</div>`+body;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const f=$('.bigtrk .fill');if(f){f.style.width=l.prog*100+'%';$('.bigtrk .mk').style.left=l.prog*100+'%'}}));
+  $('.dh button').onclick=closeDet;
+  $$('.acts button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='pin'){$('.row[data-id="'+l.id+'"] .pin')?.click();openDet(l.id)}
+    else if(a==='book'){l.st='cov';l.car='Ruiz Freight';l.pay=l.target;l.cby=ME;l.day=l.day;toast(ME,'Booked Ruiz Freight',`#${l.id} · ${money(l.pay)} · rate con sent`);renderAll(false);openDet(l.id)}
+    else toast(ME,b.textContent,'#'+l.id)})}
+function closeDet(){$('.det').className='det';$('.board').classList.remove('split');sel=null;$$('.row.sel').forEach(r=>r.classList.remove('sel'))}
+
+/* ---------- view builder ---------- */
+const OPTS={st:Object.entries(STN),who:[['Anyone','Anyone'],['My customers','My customers'],['Covered by me','Covered by me'],['Team','Team only']],day:DAYS.map(d=>[d,d]),eq:['Van','Reefer','Flatbed'].map(e=>[e,e]),x:['Not posted','Low margin','Missing POD','Not invoiced'].map(e=>[e,e])};
+let draft={};
+function openVB(){draft={};$('.vb .name').value='';$('#share').classList.remove('on');paintVB();
+  $('.presets').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<button class="pre" data-k="${k}"><b>${p.name}</b><small>${p.d}</small></button>`).join('');
+  $$('.pre').forEach(b=>b.onclick=()=>{const p=PRESETS[b.dataset.k];draft=JSON.parse(JSON.stringify(p.f));$('.vb .name').value=p.name;paintVB()});
+  const s=$('.scrim');s.classList.add('on');requestAnimationFrame(()=>s.classList.add('vis'));setTimeout(()=>$('.vb .name').focus(),100)}
+function closeVB(){const s=$('.scrim');s.classList.remove('vis');setTimeout(()=>s.classList.remove('on'),300)}
+function paintVB(){$$('.vb .chips').forEach(c=>{const f=c.dataset.f;c.innerHTML=OPTS[f].map(([v,n])=>`<button class="chip ${(draft[f]||[]).includes(v)?'on':''}" data-v="${v}">${n}</button>`).join('');
+  $$('.chip',c).forEach(b=>b.onclick=()=>{let a=draft[f]||[];const v=b.dataset.v;if(c.dataset.one){a=a.includes(v)||v==='Anyone'?[]:[v]}else a=a.includes(v)?a.filter(x=>x!==v):[...a,v];draft[f]=a;paintVB()})});
+  $('.cnt').innerHTML=`<b>${inView({f:draft}).length}</b> loads match right now`}
+$('#share').onclick=()=>$('#share').classList.toggle('on');
+$('#vbc').onclick=closeVB;$('.scrim').onclick=e=>{if(e.target===e.currentTarget)closeVB()};
+$('#vbs').onclick=()=>{const name=$('.vb .name').value.trim()||'Untitled view';const id='v'+Date.now();views.push({id,name,f:draft,shared:$('#share').classList.contains('on')});cur=id;closeVB();renderAll(true);
+  toast(ME,`View “${name}” saved`,$('#share').classList.contains('on')?'Shared — your team can open it from + New view':'Only you can see it')};
+
+/* ---------- live team activity ---------- */
+function toast(who,t,s){const d=document.createElement('div');d.className='toast';d.innerHTML=`<span class="av" style="background:${REPS[who][1]}">${who}</span><div>${t}<small>${s||''}</small></div>`;document.body.appendChild(d);
+  $$('.toast').slice(0,-2).forEach(x=>x.remove());setTimeout(()=>{d.style.transition='opacity .4s';d.style.opacity=0},3800);setTimeout(()=>d.remove(),4300)}
+function teammateCovers(forceMine){const others=['MR','JT','DK','SL'];const pool=L.filter(l=>l.st==='open'&&(forceMine?MY.has(l.id)&&l.id!==L[1].id:true));const l=pool[Math.floor(Math.random()*pool.length)];if(!l)return;
+  const who=others[Math.floor(Math.random()*others.length)];const wasMine=MY.has(l.id);
+  const row=$(`.row[data-id="${l.id}"]`);const apply=()=>{l.st='cov';l.car=CARS[Math.floor(Math.random()*CARS.length)];l.pay=l.target;l.cby=who;l.work=null;MY.delete(l.id);if(sel===l.id)openDet(l.id);renderAll(false);const r2=$(`.row[data-id="${l.id}"]`);r2&&r2.classList.add('flash')};
+  if(wasMine){toast(who,`${REPS[who][0]} covered ${l.o[0]} → ${l.d[0]}`,`#${l.id} · removed from your board`);const t=$('.vt.mine');t&&(t.classList.remove('bump'),void t.offsetWidth,t.classList.add('bump'));
+    if(row&&cur==='my'){row.classList.add('out');setTimeout(apply,900)}else apply()}
+  else{apply()}}
+setTimeout(()=>teammateCovers(true),6000);
+setInterval(()=>teammateCovers(Math.random()<.35),11000);
+setInterval(()=>{L.filter(l=>l.st==='road').forEach(l=>l.prog=Math.min(.99,l.prog+.002));$$('.row.road').forEach(r=>{const l=L.find(x=>x.id===r.dataset.id);const f=$('.fill',r);if(f){f.style.width=l.prog*100+'%';$('.mk',r).style.left=l.prog*100+'%'}})},2500);
+
+/* ---------- search & keys ---------- */
+const inp=$('.search input');inp.addEventListener('input',()=>{q=inp.value.toLowerCase();renderAll(false)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Escape'){e.target.blur();if(e.target===inp){inp.value='';q='';renderAll(false)}}return}
+  if(e.key==='/'){e.preventDefault();inp.focus()}if(e.key==='Escape'){closeVB();closeDet()}
+  if(['j','k','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();const rows=$$('.row'),i=rows.findIndex(r=>r.dataset.id===sel),dn=e.key==='j'||e.key==='ArrowDown';const n=rows[Math.max(0,Math.min(rows.length-1,i+(dn?1:-1)))];if(n){openDet(n.dataset.id);n.scrollIntoView({block:'nearest'})}}});
+renderAll(true);
+</script>
+</body>
+</html>
