@@ -190,21 +190,62 @@ tr.gone{animation:gone .8s var(--ez) forwards}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;background:var(--t1);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;animation:tin .45s var(--ez)}
 @keyframes tin{from{opacity:0;transform:translate(-50%,8px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+
+.app{grid-template-columns:minmax(0,1fr)}.app.pg{grid-template-rows:54px 1fr}.page{min-width:0}.app.pg .vtabs,.app.pg .main{display:none}
+.page{display:none;overflow:auto;padding:22px 22px 40px}.page.on{display:block}
+.page table thead th{cursor:default}.page tbody tr{cursor:default}
+.phd{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px}.pt{font-size:19px}.ps{color:var(--t3);font-size:12.5px;margin-top:2px}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+tr.fresh td{animation:fr 2.4s var(--ez)}@keyframes fr{from{background:var(--sel)}}
+.dlg{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:rgba(0,0,0,.5)}
+.dlg.on{display:grid}
+.dbox{width:min(900px,95vw);max-height:92vh;background:var(--bg);border:1px solid var(--ln2);border-radius:14px;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;animation:rise .5s var(--ez)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.dhd{padding:18px 22px;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;align-items:flex-start}
+.dbd{padding:16px 22px;display:grid;grid-template-columns:1fr 1fr;gap:16px;overflow:auto}
+.dbd .col{gap:16px;align-content:start}
+.dft{padding:14px 22px;border-top:1px solid var(--ln);display:flex;justify-content:space-between;align-items:center;gap:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld label{display:block;font-size:11.5px;color:var(--t3);margin-bottom:5px}
+.inp{width:100%;height:36px;padding:0 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln2);transition:border-color .2s}
+.inp:focus{border-color:var(--a1)}
+.clist{max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:10px;margin-top:8px;background:var(--bg)}
+.citem{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--ln);cursor:pointer}
+.citem:first-child{border-top:0}.citem small{display:block;color:var(--t3);font-size:11.5px}
+.citem:hover{background:var(--s1)}.citem.on{background:var(--sel);box-shadow:inset 2px 0 var(--a1)}.citem.dis{opacity:.45;cursor:not-allowed}
+.hw{display:inline-block;font-size:11px;padding:1px 8px;border-radius:9px;background:var(--s2)}
+.hw.Approved{color:var(--good)}.hw.Review{color:var(--a2)}.hw.Blocked{color:var(--bad)}
+.rl{display:grid;grid-template-columns:1fr 110px 22px;gap:8px;align-items:center;margin-top:6px;font-size:13px;color:var(--t2)}
+.rl .inp{text-align:right;height:32px}.rl .x{color:var(--t3)}.rl .x:hover{color:var(--bad)}
+.accs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.accs .fchip{height:26px;font-size:11.5px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;cursor:pointer;margin-top:6px;background:var(--bg)}
+.opt small{display:block;color:var(--t3);font-size:11.5px;margin-top:1px}
+.opt.on{border-color:var(--a1);background:var(--sel)}
+.opt i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--t3);margin-top:2px;flex:none;transition:border .15s}
+.opt.on i{border:4px solid var(--a1)}
+.sub{font-size:11.5px;color:var(--t3);margin:12px 0 0}
+.warn{color:var(--bad);font-size:12px;margin-top:6px}
+.strip{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+.strip>div{background:var(--s1);padding:12px 14px;font-size:11.5px;color:var(--t3)}
+.strip b{display:block;margin-top:3px;font-size:13.5px;font-weight:500;color:var(--t1)}.strip b.ok{color:var(--good)}.strip b.no{color:var(--bad)}
+.steps{display:flex;gap:4px;margin-top:9px}.steps i{flex:1;height:3px;border-radius:2px;background:var(--s3)}.steps i.on{background:var(--good)}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
     <div class="l"><div class="wm"><svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 11 C7 11 9 6 15 6" fill="none" stroke="var(--a1)" stroke-width="1.8" stroke-linecap="round"/></svg>Nightline</div>
-      <nav class="nav"><a class="on">Loads</a><a>Carriers</a><a>Customers</a><a>Inbox</a><a>Accounting</a><a>Reports</a></nav></div>
+      <nav class="nav"><a class="on" data-pg="loads">Loads</a><a data-pg="carriers">Carriers</a><a>Customers</a><a>Inbox</a><a>Accounting</a><a>Reports</a><a data-pg="int">Integrations</a></nav></div>
     <div class="tright"><label class="search"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input placeholder="Search loads, cities, carriers"><kbd>/</kbd></label>
       <button class="ib" id="thb" title="Colour scheme"><span class="sw"><i style="background:var(--a1)"></i><i style="background:var(--a2)"></i></span>Theme</button><span class="av">AC</span></div>
   </header>
   <nav class="vtabs"></nav>
   <section class="main"><div class="wrap"><table><thead></thead><tbody></tbody></table></div><div class="foot"><span class="fl"></span><span class="fr"></span></div></section>
+  <section class="page" id="pg-carriers"></section><section class="page" id="pg-int"></section>
 </div>
 <div class="themes"></div>
 <div class="pop"><div class="scr"></div><div class="sheet"></div></div>
+<div class="dlg"></div>
 
 <script>
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -335,7 +376,7 @@ function marketHTML(l){const cs=comps(l),ok=cs.filter(c=>c.norm!=null).map(c=>c.
    <div class="why"><b>How this was worked out:</b> ${cs.length} postings on DAT and Truckstop within 75 miles of both ends, same equipment, last 3 days. Comments were read for anything that changes what a carrier would accept: extras like tarps, hazmat, TWIC or extra stops were subtracted; easier freight (drop and hook, no appointment) was added back. ${ex.length} postings were left out because they are not comparable (${[...new Set(ex.map(e=>e.tag.toLowerCase()))].join(', ')}). The middle half of what's left sits between <b>${money(lo)}</b> and <b>${money(hi)}</b>. Your target of <b>${money(l.target)}</b> is ${l.target>hi?'above the range — you can probably pay less':l.target<lo?'below the range — expect pushback':'inside the range'}.</div></div>`}
 
 /* ---------- full-screen load ---------- */
-function openLoad(id){const l=L.find(x=>x.id===id);const p=$('.pop');const m=l.rate-(l.pay||l.target);
+function openLoad(id,tab){popId=id;const l=L.find(x=>x.id===id);const p=$('.pop');const m=l.rate-(l.pay||l.target);
   const pill=l.late?['late','Late']:{open:['open','Open'],cov:['','Covered'],road:['road','In transit'],done:['','Delivered']}[l.st];
   const puD=`${DLBL[l.day]} ${t2(l.hr,l.mm)}`,dlD=`${DLBL[Math.min(3,l.day+Math.ceil(l.mi/600))]} ${t2((l.hr+6)%24,0)}`;
   const fsc=Math.round(l.mi*.42),lh=l.rate-fsc-(l.eq==='R'?75:0);
@@ -349,34 +390,34 @@ function openLoad(id){const l=L.find(x=>x.id===id);const p=$('.pop');const m=l.r
      <div class="card"><h3><span>Freight</span></h3><div class="kv"><div>Commodity<b>${COMM[l.cust]}</b></div><div>Weight<b class="num">${l.wt.toLocaleString()} lb</b></div><div>Equipment<b>${EQN[l.eq]}</b></div><div>Pieces<b class="num">${22+(+l.id%8)} pallets</b></div><div>Temperature<b>${l.eq==='R'?'34°F continuous':'—'}</b></div><div>Hazmat<b>No</b></div></div></div>
      ${l.st==='open'?marketHTML(l):''}
      </div><div class="col">
-     <div class="card"><h3><span>Money</span><small>${l.st==='open'?'target':'booked'}</small></h3><div class="rows2">
+     ${dispatchStrip(l)}<div class="card"><h3><span>Money</span><small>${l.st==='open'?'target':'booked'}</small></h3><div class="rows2">
        <div class="r2"><span>Linehaul</span><b>${money(lh)}</b></div><div class="r2"><span>Fuel surcharge</span><b>${money(fsc)}</b></div>${l.eq==='R'?'<div class="r2"><span>Reefer fee</span><b>$75</b></div>':''}
        <div class="r2 tot"><span>Customer pays</span><b>${money(l.rate)}</b></div><div class="r2"><span>${l.st==='open'?'Target carrier pay':'Carrier pay'}</span><b>−${money(l.pay||l.target)}</b></div>
        <div class="r2 tot"><span>Margin</span><b class="${m/l.rate<.1?'bad':'g'}">${money(m)} · ${Math.round(m/l.rate*100)}%</b></div></div></div>
      ${l.st==='open'?`<div class="card"><h3><span>Carriers to call</span><small>your history + posted trucks</small></h3>
        ${[['Ruiz Freight','Ran this lane 9 times · 100% on time',l.target-20],['Blue Ox Lines','Truck posted empty in '+l.o[0]+' tomorrow',l.target+40],['K&T Carriers','Emailed about this lane last week',l.target+80]].map(c=>`<div class="cand"><div>${c[0]}<small>${c[1]}</small></div><span class="num">${money(c[2])}</span><button class="btn">Offer</button></div>`).join('')}</div>`
      :`<div class="card"><h3><span>Carrier</span><small>booked by ${REPS[l.cby]}</small></h3><div class="rows2">
-       <div class="r2"><span>Company</span><b style="font-family:inherit">${l.car}</b></div><div class="r2"><span>MC / DOT</span><b>MC-1${l.id.slice(1)} · ${l.id}92</b></div><div class="r2"><span>Insurance</span><b class="g">Valid to Aug 2027</b></div>
+       <div class="r2"><span>Company</span><b style="font-family:inherit">${l.car}</b></div><div class="r2"><span>MC / DOT</span><b>${(CARRIERS.find(c=>c.name===l.car)||{mc:'MC-1'+l.id.slice(1)}).mc} · DOT ${l.id}92</b></div><div class="r2"><span>Insurance</span><b class="g">Valid to Aug 2027</b></div>
        <div class="r2"><span>Driver</span><b style="font-family:inherit">J. Moreno · (555) 310-${l.id.slice(-4)}</b></div><div class="r2"><span>Truck / trailer</span><b>T-${l.id.slice(-3)} / R-${l.id.slice(-2)}9</b></div>
        ${l.st==='road'?`<div class="r2"><span>Last location</span><b class="${l.late?'bad':''}">${l.late?'Stopped 3 h ago':'4 min ago'} · ${Math.round(l.prog*l.mi)} of ${l.mi} mi</b></div><div class="r2"><span>ETA</span><b class="${l.late?'bad':'g'}">${t2(l.etaH,l.mm)}</b></div>`:''}</div></div>`}
      <div class="card"><h3><span>References</span></h3><div class="rows2"><div class="r2"><span>Customer PO</span><b>PO-${77000+(+l.id%999)}</b></div><div class="r2"><span>BOL</span><b>BOL-${l.id}1</b></div><div class="r2"><span>Rep</span><b style="font-family:inherit">${REPS[l.owner]}</b></div><div class="r2"><span>Posted</span><b style="font-family:inherit">${l.posted||'—'}</b></div></div></div>
      <div class="card"><h3><span>Notes</span><small>visible to team</small></h3><div class="note"><b>Maria R.</b> · Customer wants a call if pickup slips more than 1 h.</div><div class="note"><b>You</b> · No carriers with recent claims on this account.</div></div>
      </div></div>`,
-   docs:`<div class="card" style="max-width:760px"><h3><span>Documents</span></h3>${[['PDF','Rate confirmation',l.st==='open'?'Created when you book':'Signed by carrier',l.st!=='open'],['PDF','Bill of lading','From shipper at pickup',l.st==='road'||l.st==='done'],['IMG','Proof of delivery','From driver at delivery',l.pod],['PDF','Customer invoice',l.inv?'Sent':'Generated after POD',l.inv]].map(d=>`<div class="doc"><span class="fi">${d[0]}</span><div>${d[1]}<small>${d[2]}</small></div><span class="st ${d[3]?'':'no'}">${d[3]?'On file':'Missing'}</span></div>`).join('')}</div>`,
+   docs:`<div class="card" style="max-width:760px"><h3><span>Documents</span></h3>${[['PDF','Rate confirmation',l.st==='open'?'Created when you book':(l.rc==='signed'?'Signed through '+(l.rcVia||'Highway'):'Sent, waiting for signature'),l.rc==='signed'],['PDF','Bill of lading','From shipper at pickup',l.st==='road'||l.st==='done'],['IMG','Proof of delivery','From driver at delivery',l.pod],['PDF','Customer invoice',l.inv?'Sent':'Generated after POD',l.inv]].map(d=>`<div class="doc"><span class="fi">${d[0]}</span><div>${d[1]}<small>${d[2]}</small></div><span class="st ${d[3]?'':'no'}">${d[3]?'On file':'Missing'}</span></div>`).join('')}</div>`,
    activity:`<div class="card" style="max-width:760px"><h3><span>Activity</span><small>everything that happened to this load</small></h3>${[['Thu 14:02','Load created','Imported from customer tender · '+REPS[l.owner]],['Thu 14:05','Posted','DAT and Truckstop'],['Fri 09:10','Rate changed','Customer rate $2,300 → '+money(l.rate)],...(l.st!=='open'?[['Fri 11:40','Carrier booked',`${l.car} at ${money(l.pay)} · ${REPS[l.cby]}`],['Fri 11:42','Rate con signed','by carrier dispatch']]:[]),...(l.st==='road'||l.st==='done'?[['Sat 06:10','Picked up','Driver checked in on time']]:[])].map(e=>`<div class="ev"><span class="t">${e[0]}</span><div>${e[1]}<small>${e[2]}</small></div></div>`).join('')}</div>`};
   p.innerHTML=`<div class="scr"></div><div class="sheet">
    <div class="sh"><div><div class="crumbs"><span class="num">#${l.id}</span><span class="pill ${pill[0]}"><i></i>${pill[1]}</span><span>${l.cust}</span><span>·</span><span>rep ${REPS[l.owner]}</span></div>
      <h2>${l.o[0]}, ${l.o[1]}<span>→</span>${l.d[0]}, ${l.d[1]}</h2><div class="meta"><b class="${l.late?'no':''}">Pickup ${puD}</b> · Delivery ${dlD} · ${EQN[l.eq]} · ${l.wt.toLocaleString()} lb · <b>${money(l.rate)}</b></div></div>
      <div class="acts">${l.st==='open'?`<button class="btn p" id="book">Book carrier</button><button class="btn">${l.posted?'Refresh posting':'Post to boards'}</button><button class="btn" id="pinb">${MY.has(l.id)?'★ On my board':'☆ My board'}</button>`:l.st==='done'?`<button class="btn p">${l.pod?'Send invoice':'Request POD'}</button>`:`<button class="btn p">${l.late?'Call driver':'Check call'}</button><button class="btn">Update customer</button>`}<button class="btn">Edit</button><button class="btn ic" id="cls" title="Close (Esc)">✕</button></div></div>
-   <div class="stabs"><button class="on" data-s="overview">Overview</button><button data-s="docs">Documents</button><button data-s="activity">Activity</button></div>
+   <div class="stabs"><button class="on" data-s="overview">Overview</button><button data-s="docs">Documents</button><button data-s="activity">Activity</button>${l.st==="cov"||l.st==="road"?'<button data-s="track">Tracking</button>':''}</div>
    <div class="sb">${sections.overview}</div></div>`;
   p.classList.add('on');requestAnimationFrame(()=>p.classList.add('vis'));
-  $$('.stabs button',p).forEach(b=>b.onclick=()=>{$$('.stabs button',p).forEach(x=>x.classList.toggle('on',x===b));$('.sb',p).innerHTML=sections[b.dataset.s]});
+  $$('.stabs button',p).forEach(b=>b.onclick=()=>{$$('.stabs button',p).forEach(x=>x.classList.toggle('on',x===b));$('.sb',p).innerHTML=b.dataset.s==='track'?trackHTML(l):sections[b.dataset.s];bindTp(l)});
   $('#cls').onclick=closeLoad;$('.scr',p).onclick=closeLoad;
   const pb=$('#pinb');pb&&(pb.onclick=()=>{MY.has(l.id)?MY.delete(l.id):MY.add(l.id);pb.textContent=MY.has(l.id)?'★ On my board':'☆ My board';render()});
-  const bk=$('#book');bk&&(bk.onclick=()=>{l.st='cov';l.car='Ruiz Freight';l.pay=l.target-20;l.cby=ME;MY.delete(l.id);toast(`Booked Ruiz Freight on #${l.id} · rate con sent`);closeLoad();render()});
+  const bk=$('#book');bk&&(bk.onclick=()=>openDispatch(l));$$('.cand .btn',p).forEach(b=>b.onclick=()=>openDispatch(l,b.closest('.cand').firstElementChild.firstChild.textContent.trim()));if(tab){const tb=$(`.stabs [data-s="${tab}"]`,p);tb&&tb.click()}
   $$('.fchip',p).forEach(c=>c.onclick=()=>c.classList.toggle('on'))}
-function closeLoad(){const p=$('.pop');p.classList.remove('vis');setTimeout(()=>p.classList.remove('on'),300)}
+function closeLoad(){popId=null;const p=$('.pop');p.classList.remove('vis');setTimeout(()=>p.classList.remove('on'),300)}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>{d.style.transition='opacity .4s';d.style.opacity=0},2600);setTimeout(()=>d.remove(),3000)}
 
 /* ---------- teammates cover loads: they leave Open / Same-day / My board ---------- */
@@ -388,6 +429,98 @@ setInterval(()=>{const pool=L.filter(l=>l.st==='open'&&l.id!==L[1].id);const l=p
 
 addEventListener('keydown',e=>{if(e.target===inp){if(e.key==='Escape'){inp.value='';q='';render();inp.blur()}return}
   if(e.key==='Escape')closeLoad();if(e.key==='/'){e.preventDefault();inp.focus()}});
+/* ---------- carriers synced from Highway ---------- */
+var popId=null;
+let CARRIERS=CARS.map((n,i)=>({name:n,mc:'MC-'+(1000000+((i+3)*79193)%899999),hw:i===5?'Blocked':i===9?'Review':'Approved',why:i===5?'Insurance cancelled 12 Dec':i===9?'Phone number changed 2 days ago':'',
+  ins:['Aug 2027','Mar 2027','Jan 2027','Nov 2027'][i%4],eq:['Van','Reefer','Flatbed','Van, Reefer'][i%4],loads:3+(i*7)%40,ot:88+(i*3)%12,
+  contact:['Luis','Dana','Kim','Raj','Tom','Ana'][i%6],phone:'(555) 4'+String(10+i).padStart(2,'0')+'-'+String(1000+i*37).slice(-4),since:['2019','2021','2016','2023'][i%4]}));
+L.forEach(l=>{if(l.st==='cov'){l.rc=rnd()<.8?'signed':'viewed';l.rcVia='Highway';l.trk=rnd()<.7?{p:rnd()<.5?'Macropoint':'Trucker Tools',s:rnd()<.7?'accepted':'requested'}:null}
+  if(l.st==='road'){l.rc='signed';l.rcVia='Highway';l.trk={p:rnd()<.5?'Macropoint':'Trucker Tools',s:'active'}}
+  if(l.st==='done'){l.rc='signed';l.rcVia='Highway'}});
+const rcTxt={sent:'Sent',emailed:'Emailed',viewed:'Opened',signed:'Signed'};
+const trkTxt={requested:'waiting on driver',accepted:'accepted',active:'live'};
+Object.assign(C,{
+ rc:{h:'Rate con',v:l=>l.rc||'',r:l=>`<td>${l.rc==='signed'?'<span class="ok">Signed</span>':l.rc?`<span style="color:var(--a2)">${rcTxt[l.rc]}</span>`:'<span class="no">Not sent</span>'}</td>`},
+ trk:{h:'Tracking',v:l=>l.trk?l.trk.s:'',r:l=>`<td>${!l.trk?'<span class="no">None</span>':`<span class="${l.trk.s==='requested'?'':'ok'}" style="${l.trk.s==='requested'?'color:var(--a2)':''}">${l.trk.p}</span> <span style="color:var(--t3)">${trkTxt[l.trk.s]}</span>`}</td>`}});
+COLS.cov=['pu','id','o','d','cust','car','rate','pay','mg','rc','trk'];
+COLS.road=['pu','id','o','d','car','trk','prg','eta','rate','mg'];
+
+function dispatchStrip(l){if(l.st==='open')return'';const rcS={sent:1,emailed:1,viewed:2,signed:3}[l.rc]||0,tS=!l.trk?0:{requested:1,accepted:2,active:3}[l.trk.s];
+  const st=(n,on)=>`<span class="steps">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`;
+  return`<div class="strip" id="dstrip"><div>Rate con · ${l.rcVia||'Highway'}<b class="${l.rc==='signed'?'ok':!l.rc?'no':''}">${{sent:'Sent, not opened yet',emailed:'Emailed',viewed:'Opened, not signed yet',signed:'Signed'}[l.rc]||'Not sent'}</b>${st(rcS)}</div>
+   <div>Tracking${l.trk?' · '+l.trk.p:''}<b class="${tS===3?'ok':tS===0?'no':''}">${!l.trk?'Not set up':{requested:'Waiting for driver to accept',accepted:'Accepted · starts at pickup',active:'Live · last ping 4 min ago'}[l.trk.s]}</b>${st(tS)}</div></div>`}
+
+function trackHTML(l){if(!l.trk)return`<div class="card" style="max-width:760px"><h3><span>Tracking</span></h3><div style="color:var(--t2)">No tracking on this load yet.</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn p" data-tp="Macropoint">Start Macropoint</button><button class="btn" data-tp="Trucker Tools">Start Trucker Tools</button></div></div>`;
+  const pings=l.st==='road'?[0,1,2,3,4,5].map(i=>{const p=l.late&&i<4?l.prog:Math.max(0,l.prog-i*.05),t=NOW-i*.75;return{t:t2(Math.floor((t+24)%24),Math.round((t%1)*60)%60),mi:Math.round(p*l.mi),stop:l.late&&i<4}}):[];
+  return`<div class="g"><div class="col"><div class="card"><h3><span>${l.trk.p}</span><small>${trkTxt[l.trk.s]}</small></h3><div class="rows2">
+   <div class="r2"><span>Driver cell</span><b>${l.dcell||'(555) 310-'+l.id.slice(-4)}</b></div>
+   <div class="r2"><span>Method</span><b style="font-family:inherit">${l.trk.p==='Macropoint'?'Driver app or the carrier\'s ELD':'Trucker Tools driver app'}</b></div>
+   <div class="r2"><span>Ping every</span><b>15 min</b></div>
+   <div class="r2"><span>ETA</span><b class="${l.late?'bad':'g'}">${l.st==='road'?t2(l.etaH,l.mm)+(l.late?' · late':' · on time'):'after pickup'}</b></div>
+   <div class="r2"><span>Customer tracking link</span><b style="font-family:inherit">Sent to ${l.cust}</b></div></div>
+   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-rs>Resend request</button><button class="btn" data-tp="${l.trk.p==='Macropoint'?'Trucker Tools':'Macropoint'}">Switch to ${l.trk.p==='Macropoint'?'Trucker Tools':'Macropoint'}</button></div></div></div>
+   <div class="col"><div class="card"><h3><span>Location history</span><small>${pings.length?'newest first':''}</small></h3>${pings.length?pings.map(p=>`<div class="ev"><span class="t">${p.t}</span><div>${p.mi.toLocaleString()} of ${l.mi.toLocaleString()} mi${p.stop?' · <span class="no">not moving</span>':''}<small>${p.mi<l.mi*.5?'Near '+l.o[0]+', '+l.o[1]:'Toward '+l.d[0]+', '+l.d[1]}</small></div></div>`).join(''):'<div style="color:var(--t3)">Pings start when the driver checks in at pickup.</div>'}</div></div></div>`}
+function bindTp(l){$$('.pop [data-tp]').forEach(b=>b.onclick=()=>{l.trk={p:b.dataset.tp,s:'requested'};toast(`${b.dataset.tp} tracking request texted to the driver · #${l.id}`);simulate(l);render();openLoad(l.id,'track')});
+  $$('.pop [data-rs]').forEach(b=>b.onclick=()=>toast('Tracking request sent again'))}
+
+function simulate(l){const up=(f,msg)=>{f();toast(msg);render();const s=$('#dstrip');if(s&&popId===l.id)s.outerHTML=dispatchStrip(l)};
+  if(l.rc==='sent'){setTimeout(()=>up(()=>l.rc='viewed',`${l.car} opened the rate con · #${l.id}`),3500);setTimeout(()=>up(()=>l.rc='signed',`Rate con signed by ${l.car} in Highway · #${l.id}`),8000)}
+  if(l.trk&&l.trk.s==='requested')setTimeout(()=>up(()=>l.trk.s='accepted',`Driver accepted ${l.trk.p} tracking · #${l.id}`),5500)}
+
+/* ---------- dispatch / book a carrier ---------- */
+function openDispatch(l,pre){const d=$('.dlg');const fsc=Math.round(l.mi*.42/10)*10;
+  const st={car:pre?CARRIERS.find(c=>c.name===pre):null,rows:[{n:'Linehaul',v:l.target-fsc},{n:'Fuel surcharge',v:fsc}],trk:'Macropoint',rc:true};
+  d.innerHTML=`<div class="dbox"><div class="dhd"><div><div style="color:var(--t3);font-size:12px">Book carrier · <span class="num">#${l.id}</span></div><div style="font-size:19px;margin-top:3px">${l.o[0]}, ${l.o[1]} → ${l.d[0]}, ${l.d[1]}</div>
+     <div style="color:var(--t2);font-size:12.5px;margin-top:3px">Pickup ${DLBL[l.day]} ${t2(l.hr,l.mm)} · ${EQN[l.eq]} · ${l.wt.toLocaleString()} lb · ${l.mi.toLocaleString()} mi · customer pays <b style="color:var(--t1);font-weight:500">${money(l.rate)}</b></div></div><button class="btn ic" data-x>✕</button></div>
+   <div class="dbd"><div class="col">
+     <div class="card"><h3><span>1 · Carrier</span><small>from Highway</small></h3><input class="inp" id="cq" placeholder="Search name or MC number"><div class="clist" id="cl"></div><div id="csel"></div></div>
+     <div class="card"><h3><span>3 · Driver and equipment</span><small>can be added later</small></h3><div class="two"><div class="fld"><label>Driver name</label><input class="inp" id="dn"></div><div class="fld"><label>Driver cell</label><input class="inp" id="dp" placeholder="for the tracking text"></div><div class="fld"><label>Truck #</label><input class="inp"></div><div class="fld"><label>Trailer #</label><input class="inp"></div></div></div></div>
+    <div class="col">
+     <div class="card"><h3><span>2 · Carrier rate</span><small>market ${money(l.mkt)} · target ${money(l.target)}</small></h3><div id="rr"></div><div class="accs">${['Detention','Lumper','Stop-off','TONU','Layover'].map(a=>`<button class="fchip" data-acc="${a}">+ ${a}</button>`).join('')}</div><div id="rt"></div></div>
+     <div class="card"><h3><span>4 · Send and track</span></h3>
+      <div class="opt on" data-rc><i></i><div>Send rate con through Highway<small>Secured. The carrier must pass Highway identity checks before they can open and sign it.</small></div></div>
+      <div class="sub">Tracking</div>
+      ${['Macropoint','Trucker Tools','None'].map(p=>`<div class="opt ${p==='Macropoint'?'on':''}" data-trk="${p}"><i></i><div>${p==='None'?'No tracking':p}<small>${p==='None'?'Manual check calls only':'Request texted to the driver when you book'}</small></div></div>`).join('')}</div></div></div>
+   <div class="dft"><span id="dsum"></span><div style="display:flex;gap:8px"><button class="btn" data-x>Cancel</button><button class="btn p" id="dgo">Book and send rate con</button></div></div></div>`;
+  const total=()=>st.rows.reduce((s,r)=>s+(+r.v||0),0);
+  const drawSum=()=>{$('#dsum').innerHTML=st.car?`<b style="font-weight:500">${st.car.name}</b> · ${money(total())} · rate con ${st.rc?'via Highway':'by email'} · ${st.trk==='None'?'no tracking':st.trk}`:'<span style="color:var(--t3)">Pick a carrier to continue</span>';$('#dgo').disabled=!st.car;$('#dgo').style.opacity=st.car?1:.4;$('#dgo').textContent=st.rc?'Book and send rate con':'Book carrier'};
+  const drawList=()=>{const q=$('#cq').value.toLowerCase();const lst=CARRIERS.filter(c=>!q||(c.name+c.mc).toLowerCase().includes(q)).sort((a,b)=>(b===st.car)-(a===st.car)||(a.hw==='Blocked')-(b.hw==='Blocked')||b.loads-a.loads);
+    $('#cl').innerHTML=lst.map(c=>`<div class="citem ${c.hw==='Blocked'?'dis':''} ${st.car===c?'on':''}" data-n="${c.name}"><div>${c.name}<small>${c.mc} · ${c.loads} loads with you · ${c.ot}% on time</small></div><span class="hw ${c.hw}">${c.hw}</span></div>`).join('')||`<div style="padding:12px;color:var(--t3)">No carrier found. <a style="color:var(--a1);cursor:pointer" id="invq">Send a Highway onboarding invite</a></div>`;
+    $$('#cl .citem').forEach(e=>e.onclick=()=>{const c=CARRIERS.find(x=>x.name===e.dataset.n);if(c.hw==='Blocked'){toast(`${c.name} is blocked in Highway: ${c.why}`);return}st.car=c;drawList();drawSum()});
+    const iq=$('#invq');iq&&(iq.onclick=()=>toast('Highway onboarding invite sent'));
+    $('#csel').innerHTML=st.car?`<div class="note" style="margin-top:10px"><b>${st.car.name}</b> · ${st.car.mc} · ${st.car.contact}, dispatch · <span class="num">${st.car.phone}</span><br>Insurance valid to ${st.car.ins} · authority since ${st.car.since} · runs ${st.car.eq}${st.car.hw==='Review'?`<div class="warn" style="color:var(--a2)">Highway flagged: ${st.car.why}. A manager must approve this booking.</div>`:''}</div>`:''};
+  const drawTot=()=>{const t=total(),m=l.rate-t,mp=m/l.rate;$('#rt').innerHTML=`<div class="r2 tot"><span>Carrier total</span><b>${money(t)}</b></div><div class="r2"><span>Margin</span><b class="${mp<.1?'bad':'g'}">${money(m)} · ${Math.round(mp*100)}%</b></div>${mp<.1?'<div class="warn">Under the 10% minimum margin. A manager will be asked to approve.</div>':''}${t>l.mkt*1.06?`<div class="warn" style="color:var(--a2)">${Math.round((t/l.mkt-1)*100)}% above the market rate.</div>`:''}`;drawSum()};
+  const drawRates=()=>{$('#rr').innerHTML=st.rows.map((r,i)=>`<div class="rl"><span>${r.n}</span><input class="inp num" value="${r.v}" data-i="${i}">${i>1?`<button class="x" data-del="${i}" title="Remove">✕</button>`:'<span></span>'}</div>`).join('');
+    $$('#rr input').forEach(e=>e.oninput=()=>{st.rows[e.dataset.i].v=+e.value.replace(/[^0-9.]/g,'')||0;drawTot()});
+    $$('#rr [data-del]').forEach(b=>b.onclick=()=>{st.rows.splice(+b.dataset.del,1);drawRates()});drawTot()};
+  $$('[data-acc]',d).forEach(b=>b.onclick=()=>{st.rows.push({n:b.dataset.acc,v:{Detention:75,Lumper:150,'Stop-off':75,TONU:150,Layover:250}[b.dataset.acc]});drawRates()});
+  $('[data-rc]',d).onclick=e=>{st.rc=!st.rc;e.currentTarget.classList.toggle('on',st.rc);drawSum()};
+  $$('[data-trk]',d).forEach(o=>o.onclick=()=>{st.trk=o.dataset.trk;$$('[data-trk]',d).forEach(x=>x.classList.toggle('on',x===o));drawSum()});
+  $('#cq').oninput=drawList;$$('[data-x]',d).forEach(b=>b.onclick=closeDlg);d.onclick=e=>{if(e.target===d)closeDlg()};
+  $('#dgo').onclick=()=>{if(!st.car)return;Object.assign(l,{st:'cov',car:st.car.name,pay:total(),cby:ME,rc:st.rc?'sent':'emailed',rcVia:st.rc?'Highway':'Email',trk:st.trk==='None'?null:{p:st.trk,s:'requested'},dcell:$('#dp').value});
+    MY.delete(l.id);closeDlg();toast(`Booked ${l.car} at ${money(l.pay)} · rate con ${st.rc?'sent through Highway':'emailed'}`);render();openLoad(l.id);simulate(l)};
+  drawList();drawRates();d.classList.add('on');setTimeout(()=>$('#cq').focus(),50)}
+function closeDlg(){$('.dlg').classList.remove('on')}
+
+/* ---------- pages: carriers, integrations ---------- */
+function renderCarriers(){$('#pg-carriers').innerHTML=`<div class="phd"><div><div class="pt">Carriers</div><div class="ps">${CARRIERS.length} carriers · synced from Highway · new onboardings and status changes show up here automatically</div></div><div style="display:flex;gap:8px"><button class="btn" id="inv">Invite carrier to Highway</button><button class="btn" id="sync">Sync now</button></div></div>
+ <table><thead><tr><th>Carrier</th><th>MC</th><th>Highway</th><th>Insurance to</th><th>Equipment</th><th class="r">Loads with you</th><th class="r">On time</th><th>Dispatch contact</th></tr></thead><tbody>${CARRIERS.map(c=>`<tr class="${c.fresh?'fresh':''}"><td>${c.name}${c.fresh?' <span class="hw" style="color:var(--a1)">New</span>':''}</td><td class="id">${c.mc}</td><td style="max-width:320px"><span class="hw ${c.hw}">${c.hw}</span>${c.why?`<span style="color:var(--t3);margin-left:8px;font-size:12px">${c.why}</span>`:''}</td><td class="m">${c.ins}</td><td class="eq">${c.eq}</td><td class="m r">${c.loads}</td><td class="m r">${c.ot}%</td><td>${c.contact} · <span class="num">${c.phone}</span></td></tr>`).join('')}</tbody></table>`;
+ $('#inv').onclick=()=>toast('Highway onboarding invite sent');$('#sync').onclick=()=>toast('Highway sync done · no changes')}
+const INTS=[['Highway','Carrier onboarding, monitoring and secured rate cons','Carriers you onboard in Highway appear in Carriers automatically. Rate cons are sent and signed through Highway, and status changes (insurance, authority, identity) update the carrier here.',['carrier onboarded','status changed','rate con signed']],
+ ['Macropoint','Load tracking','A tracking request is texted to the driver when you book. Pings and ETA show on the load, and the customer gets a tracking link.',['tracking accepted','location','ETA']],
+ ['Trucker Tools','Load tracking and driver app','Same as Macropoint. Choose per load, or set a default per carrier.',['tracking accepted','location','documents']],
+ ['DAT','Posting and rate data','Posts open loads, refreshes them and removes them the moment they are covered. Feeds the market rate check.',[]],
+ ['Truckstop','Posting and rate data','Same as DAT.',[]],['Gmail / Outlook','Carrier emails','Matches carrier emails to loads and drafts replies with the rate.',[]]];
+function renderInts(){$('#pg-int').innerHTML=`<div class="phd"><div><div class="pt">Integrations</div><div class="ps">Each one is its own connector. Add the provider's API key to switch it from demo data to live.</div></div></div><div class="igrid">${INTS.map(i=>`<div class="card"><h3><span style="color:var(--t1);font-size:14px">${i[0]}</span><span class="hw Review">Demo data</span></h3><div>${i[1]}</div><div style="color:var(--t3);font-size:12.5px;margin-top:6px">${i[2]}</div>${i[3].length?`<div style="margin-top:10px">${i[3].map(e=>`<span class="ftag">${e}</span>`).join('')}</div>`:''}<div style="display:flex;gap:8px;margin-top:14px"><button class="btn p" style="height:32px">Add API key</button><button class="btn" style="height:32px">Settings</button></div></div>`).join('')}</div>`;
+ $$('#pg-int .btn.p').forEach(b=>b.onclick=()=>toast('Paste the API key · we test it · then it switches to live'))}
+$$('.nav a').forEach(a=>a.onclick=()=>{const pg=a.dataset.pg;if(!pg){toast(`${a.textContent} is not in this mockup yet`);return}
+  $$('.nav a').forEach(x=>x.classList.toggle('on',x===a));$('.app').classList.toggle('pg',pg!=='loads');$$('.page').forEach(p=>p.classList.toggle('on',p.id==='pg-'+pg));
+  if(pg==='carriers')renderCarriers();if(pg==='int')renderInts()});
+/* Highway pushes: a newly onboarded carrier, then a status change */
+setTimeout(()=>{CARRIERS.unshift({name:'Summit Ridge Transport',mc:'MC-1189321',hw:'Approved',why:'',ins:'Oct 2027',eq:'Van, Reefer',loads:0,ot:100,contact:'Mia',phone:'(555) 488-2290',since:'2020',fresh:true});
+  toast('New carrier from Highway: Summit Ridge Transport · MC-1189321 · Approved');if($('#pg-carriers.on'))renderCarriers()},14000);
+setTimeout(()=>{const c=CARRIERS.find(x=>x.name==='Hale Logistics');if(c){c.hw='Review';c.why='Insurance policy changed today';toast('Highway: Hale Logistics moved to Review · insurance policy changed');if($('#pg-carriers.on'))renderCarriers()}},32000);
+
 renderThemes();render();
 </script>
 </body>

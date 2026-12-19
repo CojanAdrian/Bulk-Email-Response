@@ -288,13 +288,69 @@ Each posting's comment is parsed into structured factors. We use rules first and
 
 ---
 
+## 8a. Dispatch and integrations (Highway, Macropoint, Trucker Tools)
+
+### Booking a carrier (the dispatch screen)
+
+"Book carrier", or Offer next to any suggested carrier, opens one screen with four parts:
+
+1. **Carrier.** Search by name or MC. The list is the carriers synced from Highway, each with its Highway status:
+   - **Approved** can be booked.
+   - **Review** can be booked only with a manager's approval, and the reason is shown.
+   - **Blocked** can't be booked. Instead it shows why (e.g. insurance cancelled).
+   - If the carrier isn't in the list, "Send a Highway onboarding invite".
+2. **Carrier rate.**
+   - Linehaul and fuel are filled in from the target.
+   - One-click accessorials: detention, lumper, stop-off, TONU, layover.
+   - Live total and margin, against the minimum margin and the market rate.
+3. **Driver and equipment.** Driver, cell, truck and trailer. These can be added later, but they are required before pickup.
+4. **Send and track.**
+   - Rate con through Highway (secured), or by email.
+   - Tracking via Macropoint, Trucker Tools, or none.
+
+**Booking does all of this at once:**
+- The load moves to Covered.
+- It comes off every board and every inbox thread.
+- The rate con goes out through Highway.
+- The tracking request is texted to the driver.
+- Everything is logged in Activity.
+
+### Status shown on the load
+- **Rate con:** Sent → Opened → Signed. This comes from Highway webhooks.
+- **Tracking:** Waiting for driver → Accepted → Live. This comes from Macropoint or Trucker Tools webhooks. Pings show in the load's Tracking tab, and a late ETA turns the pickup or ETA time red.
+- **Columns:** Covered shows *Rate con* and *Tracking*, and In transit shows *Tracking*. This lets a dispatcher sort and spot every unsigned rate con or driver who hasn't accepted tracking.
+
+### Highway → Carriers
+- Every carrier onboarded in Highway shows up in Carriers automatically, marked New. This comes from a webhook, with a nightly full sync as a safety net.
+- Highway status changes are pushed immediately: insurance, authority, identity, contact changes. A carrier moved to Review or Blocked can't be booked without approval.
+- Nightline never stores a carrier that Highway has not vetted. A manager can add one manually only with an override, and that override is recorded in the audit log.
+
+### Connector design
+Each provider is an adapter behind one interface, so swapping providers or adding new ones (RMIS, Carrier Assure, FourKites, project44) never touches the screens:
+
+```
+CarrierSource   listCarriers(since) · getCarrier(mc) · invite(email) · onWebhook(evt)
+RateConSender   send(load, carrier, pdf) -> id · status(id) · onWebhook(evt)
+TrackingProvider start(load, driverCell) -> id · stop(id) · onWebhook(evt)   // pings, ETA, accepted
+LoadBoard       post(load) · refresh(id) · remove(id) · comps(lane, equip, days)
+```
+
+- **Webhooks:** they land on `/hooks/<provider>/<company>`. Each one is checked against the provider's signature, then turned into our own events (`carrier.onboarded`, `carrier.status_changed`, `ratecon.signed`, `tracking.accepted`, `location.update`), which update the screen live.
+- **API keys:** each company stores its own keys, encrypted, on the Integrations page.
+- **Demo data:** until a key is added, the connector runs on demo data and is clearly labelled "Demo data".
+
+### What needs the provider's API (for the owner)
+- **Highway:** carrier list and webhooks, plus rate con sending. Confirm the plan includes API access and the rate con feature.
+- **Macropoint and Trucker Tools:** a broker API account for each, to create tracking requests and receive pings.
+- **DAT and Truckstop:** posting API, plus rate and comps API.
+
 ## 9. Build order
 
 | Phase | Scope | Done when |
 |---|---|---|
 | 0 · Foundation | Tenant model, auth and roles, design tokens and themes, event bus | Two companies run side by side with fully separate data |
 | 1 · Board | Strict tabs, sortable virtual table, custom views and presets, My board with live removal, search, keyboard | A rep can work 500 loads all day without McLeod's load screen |
-| 2 · Load popup | Overview, Documents, Activity; booking with rate confirmation; editing | Every field McLeod's order screen has can be seen and edited |
+| 2 · Load popup and dispatch | Overview, Documents, Activity, Tracking; dispatch screen; Highway carrier sync and secured rate cons; Macropoint and Trucker Tools tracking; editing | Every field McLeod's order screen has can be seen and edited |
 | 3 · Posting and inbox | DAT and Truckstop post, refresh and auto-remove; inbox matching and drafted replies | Covering a load takes it off every board and every inbox thread |
 | 4 · Market rate check | Comps fetch, comment parser, adjustment learning, Market column | Suggested offer within ±5% of the actual booked pay on 70% of loads (backtested) |
 | 5 · Tracking and close-out | ELD and check calls, late detection, POD, invoicing, carrier pay | A load goes from tender to paid without leaving Nightline |
