@@ -1,0 +1,45 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "process.env.POLL_INTERVAL_MS='2147483647';process.chdir('backend');require('./backend/src/server.js')"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "frontend"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "cinematic",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "4402", "--bind", "127.0.0.1", "--directory", "docs/design/cinematic"],
+      "port": 4402
+    },
+    {
+      "name": "mockups",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4401",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "docs/design/betatest"
+      ],
+      "port": 4401
+    }
+  ]
+}
