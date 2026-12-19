@@ -1,0 +1,156 @@
+{
+ "url": "https://monument.tv/",
+ "desktop": {
+  "title": "Homepage - Monument",
+  "h1": {
+   "sel": "h1",
+   "font": "obviously-narrow, sans-serif",
+   "size": "180px",
+   "weight": "470",
+   "lh": "153px",
+   "ls": "-3.6px",
+   "color": "rgb(238, 227, 209)",
+   "tt": "uppercase"
+  },
+  "h2": {
+   "sel": "h2",
+   "font": "larken, sans-serif",
+   "size": "39px",
+   "weight": "500",
+   "lh": "39px",
+   "ls": "-0.78px",
+   "color": "rgb(248, 94, 52)",
+   "tt": "none"
+  },
+  "p": {
+   "sel": "p",
+   "font": "neue-haas-grotesk-text, sans-serif",
+   "size": "16.5px",
+   "weight": "400",
+   "lh": "19.8px",
+   "ls": "-0.33px",
+   "color": "rgb(248, 94, 52)",
+   "tt": "none"
+  },
+  "a": {
+   "sel": "nav a",
+   "font": "obviously-narrow, sans-serif",
+   "size": "105px",
+   "weight": "470",
+   "lh": "89.25px",
+   "ls": "-2.1px",
+   "color": "rgb(238, 227, 209)",
+   "tt": "uppercase"
+  },
+  "button": null,
+  "bodyBg": "rgb(118, 0, 0)",
+  "htmlBg": "rgb(118, 0, 0)",
+  "fonts": [
+   [
+    "neue-haas-grotesk-text",
+    355
+   ],
+   [
+    "obviously-narrow",
+    272
+   ],
+   [
+    "larken",
+    60
+   ],
+   [
+    "Arial",
+    10
+   ],
+   [
+    "monospace",
+    5
+   ]
+  ],
+  "transitions": [
+   [
+    "0.35s cubic-bezier(0.5",
+    23
+   ],
+   [
+    "0.3s cubic-bezier(0.5",
+    12
+   ],
+   [
+    "0.35s cubic-bezier(0.45",
+    10
+   ],
+   [
+    "0.5s cubic-bezier(0.76",
+    6
+   ],
+   [
+    "0.25s cubic-bezier(0.5",
+    4
+   ],
+   [
+    "0.5s cubic-bezier(0.45",
+    4
+   ]
+  ],
+  "colors": [
+   [
+    "rgb(238, 227, 209)",
+    443
+   ],
+   [
+    "rgb(2, 2, 2)",
+    173
+   ],
+   [
+    "rgb(248, 94, 52)",
+    83
+   ],
+   [
+    "rgb(118, 0, 0)",
+    27
+   ],
+   [
+    "rgb(189, 102, 35)",
+    15
+   ],
+   [
+    "rgb(248, 163, 81)",
+    6
+   ],
+   [
+    "rgb(59, 117, 139)",
+    5
+   ],
+   [
+    "rgb(206, 31, 26)",
+    1
+   ],
+   [
+    "rgba(0, 0, 0, 0.8)",
+    1
+   ]
+  ],
+  "libs": {
+   "gsap": false,
+   "ScrollTrigger": false,
+   "lenis": true,
+   "three": true,
+   "canvasCount": 3,
+   "webgl": true,
+   "framer": false,
+   "webflow": false,
+   "next": false,
+   "video": 1,
+   "scripts": [
+    "breeze-prefetch-links.min.js",
+    "common.js",
+    "vendors-common.js",
+    "preloader.js",
+    "vendors-main.js",
+    "main.js"
+   ]
+  },
+  "height": 16722
+ }
+}

@@ -1,0 +1,171 @@
+{
+ "url": "https://displace.agency/",
+ "desktop": {
+  "title": "Displace Agency | Websites, stores and platforms",
+  "h1": {
+   "sel": "h1",
+   "font": "\"Suisse Intl\", Helvetica, Arial, system-ui, sans-serif",
+   "size": "87.84px",
+   "weight": "400",
+   "lh": "83.8872px",
+   "ls": "-3.9528px",
+   "color": "rgb(255, 255, 255)",
+   "tt": "none"
+  },
+  "h2": {
+   "sel": "h2",
+   "font": "\"Suisse Intl\", Helvetica, Arial, system-ui, sans-serif",
+   "size": "48px",
+   "weight": "400",
+   "lh": "48px",
+   "ls": "-1.92px",
+   "color": "rgb(0, 0, 0)",
+   "tt": "none"
+  },
+  "p": {
+   "sel": "p",
+   "font": "\"Suisse Intl\", Helvetica, Arial, system-ui, sans-serif",
+   "size": "14px",
+   "weight": "400",
+   "lh": "normal",
+   "ls": "normal",
+   "color": "rgb(255, 255, 255)",
+   "tt": "none"
+  },
+  "a": {
+   "sel": "nav a",
+   "font": "\"Suisse Intl\", Helvetica, Arial, system-ui, sans-serif",
+   "size": "12px",
+   "weight": "400",
+   "lh": "normal",
+   "ls": "normal",
+   "color": "rgb(0, 0, 0)",
+   "tt": "none"
+  },
+  "button": {
+   "sel": "button",
+   "font": "\"Suisse Intl\", Helvetica, Arial, system-ui, sans-serif",
+   "size": "13.3333px",
+   "weight": "400",
+   "lh": "normal",
+   "ls": "normal",
+   "color": "rgb(255, 255, 255)",
+   "tt": "none"
+  },
+  "bodyBg": "rgba(0, 0, 0, 0)",
+  "htmlBg": "rgb(255, 255, 255)",
+  "fonts": [
+   [
+    "\"Suisse Intl\"",
+    366
+   ],
+   [
+    "\"Suisse Intl Mono\"",
+    7
+   ],
+   [
+    "",
+    4
+   ]
+  ],
+  "transitions": [
+   [
+    "0.3s cubic-bezier(0.22",
+    81
+   ],
+   [
+    "1.2s cubic-bezier(0.22",
+    11
+   ],
+   [
+    "0.7s cubic-bezier(0.22",
+    5
+   ],
+   [
+    "0.2s linear",
+    3
+   ],
+   [
+    "0.8s cubic-bezier(0.22",
+    2
+   ],
+   [
+    "0.6s cubic-bezier(0.22",
+    2
+   ]
+  ],
+  "colors": [
+   [
+    "rgb(255, 255, 255)",
+    227
+   ],
+   [
+    "rgb(0, 0, 0)",
+    125
+   ],
+   [
+    "rgb(163, 166, 167)",
+    25
+   ],
+   [
+    "rgb(237, 237, 237)",
+    11
+   ],
+   [
+    "rgb(104, 108, 109)",
+    6
+   ],
+   [
+    "rgb(72, 74, 76)",
+    4
+   ],
+   [
+    "rgba(255, 255, 255, 0.16)",
+    4
+   ],
+   [
+    "color(srgb 0 0 0 / 0.79)",
+    3
+   ],
+   [
+    "rgb(219, 219, 219)",
+    1
+   ],
+   [
+    "color(srgb 0 0 0 / 0.5)",
+    1
+   ]
+  ],
+  "libs": {
+   "gsap": false,
+   "ScrollTrigger": false,
+   "lenis": true,
+   "three": true,
+   "canvasCount": 1,
+   "webgl": true,
+   "framer": false,
+   "webflow": false,
+   "next": false,
+   "video": 4,
+   "scripts": [
+    "js",
+    "3_-p1cndxtvn7.js",
+    "386exv_en142c.js",
+    "2i_wcw5-0715a.js",
+    "turbopack-3h_ctkfaeun7f.js",
+    "3sav3yefleyvp.js",
+    "1wlq5ci1aeqj8.js",
+    "069sfpr9v0xhs.js",
+    "0fwkyer7d4urc.js",
+    "19x2zu8s4s78g.js",
+    "2p7rt7dkz85xq.js",
+    "2sx_i0en1_qnx.js",
+    "0c0hxoamwjsbw.js",
+    "script.js",
+    "gtm.js",
+    "026tnz9cs67e9.js"
+   ]
+  },
+  "height": 4619
+ }
+}

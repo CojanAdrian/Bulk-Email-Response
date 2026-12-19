@@ -1,0 +1,83 @@
+{
+ "url": "https://www.area.tech/",
+ "desktop": {
+  "title": "Area Technology",
+  "h1": null,
+  "h2": null,
+  "p": {
+   "sel": "p",
+   "font": "ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Se",
+   "size": "11px",
+   "weight": "500",
+   "lh": "15px",
+   "ls": "0.275px",
+   "color": "rgb(134, 150, 164)",
+   "tt": "uppercase"
+  },
+  "a": {
+   "sel": "a",
+   "font": "ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Se",
+   "size": "16px",
+   "weight": "400",
+   "lh": "24px",
+   "ls": "normal",
+   "color": "rgb(0, 0, 0)",
+   "tt": "none"
+  },
+  "button": null,
+  "bodyBg": "rgb(255, 255, 255)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "ui-sans-serif",
+    46
+   ]
+  ],
+  "transitions": [
+   [
+    "0.3s cubic-bezier(0",
+    3
+   ],
+   [
+    "0.7s cubic-bezier(0.4",
+    1
+   ]
+  ],
+  "colors": [
+   [
+    "rgb(0, 0, 0)",
+    44
+   ],
+   [
+    "rgb(134, 150, 164)",
+    3
+   ]
+  ],
+  "libs": {
+   "gsap": false,
+   "ScrollTrigger": false,
+   "lenis": false,
+   "three": false,
+   "canvasCount": 0,
+   "webgl": false,
+   "framer": false,
+   "webflow": false,
+   "next": true,
+   "video": 0,
+   "scripts": [
+    "js",
+    "polyfills-42372ed130431b0a.js",
+    "webpack-8cac0b4b405cede1.js",
+    "framework-2f335d22a7318891.js",
+    "main-e5758503c1da7ff4.js",
+    "_app-80750410fd83716c.js",
+    "index-215510953c84eb45.js",
+    "_buildManifest.js",
+    "_ssgManifest.js",
+    "info-00c065bcbc1c594e.js",
+    "projects-302f3ff806de242c.js"
+   ]
+  },
+  "height": 900
+ }
+}

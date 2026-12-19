@@ -1,0 +1,182 @@
+{
+ "url": "https://ethiack.com/",
+ "desktop": {
+  "title": "Ethiack",
+  "h1": {
+   "sel": "h1",
+   "font": "fk-grotesk-light",
+   "size": "58.05px",
+   "weight": "400",
+   "lh": "58.05px",
+   "ls": "-2.322px",
+   "color": "rgb(94, 255, 136)",
+   "tt": "none"
+  },
+  "h2": {
+   "sel": "h2",
+   "font": "fk-grotesk-regular",
+   "size": "16px",
+   "weight": "400",
+   "lh": "17.6px",
+   "ls": "-0.16px",
+   "color": "rgb(29, 12, 12)",
+   "tt": "none"
+  },
+  "p": {
+   "sel": "p",
+   "font": "sans-serif",
+   "size": "15px",
+   "weight": "400",
+   "lh": "24px",
+   "ls": "0.5px",
+   "color": "rgb(255, 255, 255)",
+   "tt": "none"
+  },
+  "a": {
+   "sel": "a",
+   "font": "sans-serif",
+   "size": "15px",
+   "weight": "400",
+   "lh": "24px",
+   "ls": "0.1px",
+   "color": "rgb(255, 255, 255)",
+   "tt": "none"
+  },
+  "button": {
+   "sel": "button",
+   "font": "sans-serif",
+   "size": "15px",
+   "weight": "400",
+   "lh": "normal",
+   "ls": "normal",
+   "color": "rgb(255, 255, 255)",
+   "tt": "none"
+  },
+  "bodyBg": "rgb(11, 25, 27)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "sans-serif",
+    2388
+   ],
+   [
+    "fk-grotesk-mono-medium",
+    351
+   ],
+   [
+    "fk-grotesk-mono",
+    112
+   ],
+   [
+    "fk-grotesk-regular",
+    52
+   ],
+   [
+    "fk-raster-blended",
+    50
+   ],
+   [
+    "fk-display",
+    30
+   ]
+  ],
+  "transitions": [
+   [
+    "0.3s cubic-bezier(0.23",
+    55
+   ],
+   [
+    "0.5s cubic-bezier(0.23",
+    46
+   ],
+   [
+    "0.4s ease",
+    9
+   ],
+   [
+    "0.5s ease",
+    6
+   ],
+   [
+    "0.3s ease",
+    6
+   ],
+   [
+    "0.4s cubic-bezier(0.645",
+    6
+   ]
+  ],
+  "colors": [
+   [
+    "rgb(255, 255, 255)",
+    1336
+   ],
+   [
+    "rgb(17, 37, 41)",
+    823
+   ],
+   [
+    "rgb(84, 113, 101)",
+    468
+   ],
+   [
+    "rgb(94, 255, 136)",
+    189
+   ],
+   [
+    "rgb(42, 155, 92)",
+    187
+   ],
+   [
+    "rgb(200, 255, 217)",
+    66
+   ],
+   [
+    "color(srgb 0.784314 1 0.85098 / 0.4)",
+    46
+   ],
+   [
+    "rgb(29, 12, 12)",
+    45
+   ],
+   [
+    "rgb(205, 228, 231)",
+    44
+   ],
+   [
+    "color(srgb 0.333333 0.898039 0.478431 / 0.5)",
+    35
+   ]
+  ],
+  "libs": {
+   "gsap": false,
+   "ScrollTrigger": false,
+   "lenis": true,
+   "three": true,
+   "canvasCount": 3,
+   "webgl": true,
+   "framer": false,
+   "webflow": false,
+   "next": false,
+   "video": 5,
+   "scripts": [
+    "state.js",
+    "widgetIcon.min.js",
+    "logconsent.ashx",
+    "cc.js",
+    "uwt.js",
+    "uc.js",
+    "js",
+    "gtm.js",
+    "UwGxvy1U.js",
+    "gtagv2.js",
+    "script.js",
+    "v2.js",
+    "gtm.js",
+    "script.js",
+    "vce701823e78c4301a35b7e07294d87301792088814092"
+   ]
+  },
+  "height": 18324
+ }
+}

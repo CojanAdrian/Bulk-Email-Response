@@ -1,0 +1,151 @@
+{
+ "url": "https://continuance.ai/",
+ "desktop": {
+  "title": "Continuance - A novel by Chris Bennett",
+  "h1": {
+   "sel": "h1",
+   "font": "objectSans, \"objectSans Fallback\", sans-serif",
+   "size": "187.864px",
+   "weight": "400",
+   "lh": "216.044px",
+   "ls": "-3px",
+   "color": "rgb(52, 56, 73)",
+   "tt": "uppercase"
+  },
+  "h2": null,
+  "p": {
+   "sel": "p",
+   "font": "\"Roboto Mono\", \"Roboto Mono Fallback\", sans-serif",
+   "size": "11.068px",
+   "weight": "400",
+   "lh": "12.7282px",
+   "ls": "normal",
+   "color": "rgb(52, 56, 73)",
+   "tt": "uppercase"
+  },
+  "a": {
+   "sel": "nav a",
+   "font": "\"Roboto Mono\", \"Roboto Mono Fallback\", sans-serif",
+   "size": "16px",
+   "weight": "400",
+   "lh": "18.4px",
+   "ls": "normal",
+   "color": "rgb(52, 56, 73)",
+   "tt": "none"
+  },
+  "button": {
+   "sel": "button",
+   "font": "\"Roboto Mono\", \"Roboto Mono Fallback\", sans-serif",
+   "size": "16px",
+   "weight": "400",
+   "lh": "18.4px",
+   "ls": "normal",
+   "color": "rgb(0, 0, 0)",
+   "tt": "none"
+  },
+  "bodyBg": "rgb(244, 244, 244)",
+  "htmlBg": "rgb(244, 244, 244)",
+  "fonts": [
+   [
+    "\"Roboto Mono\"",
+    1289
+   ],
+   [
+    "objectSans",
+    23
+   ]
+  ],
+  "transitions": [
+   [
+    "0.1s ease-out",
+    1
+   ],
+   [
+    "0.8s cubic-bezier(0.06",
+    1
+   ],
+   [
+    "0.5s ease",
+    1
+   ]
+  ],
+  "colors": [
+   [
+    "rgba(52, 56, 73, 0.5)",
+    665
+   ],
+   [
+    "rgb(52, 56, 73)",
+    604
+   ],
+   [
+    "rgb(255, 255, 255)",
+    35
+   ],
+   [
+    "rgb(0, 0, 0)",
+    11
+   ],
+   [
+    "rgb(217, 217, 217)",
+    7
+   ],
+   [
+    "rgb(200, 200, 202)",
+    4
+   ],
+   [
+    "rgba(255, 255, 255, 0.3)",
+    4
+   ],
+   [
+    "rgb(225, 225, 228)",
+    1
+   ],
+   [
+    "rgba(52, 56, 73, 0.1)",
+    1
+   ]
+  ],
+  "libs": {
+   "gsap": false,
+   "ScrollTrigger": false,
+   "lenis": false,
+   "three": true,
+   "canvasCount": 13,
+   "webgl": true,
+   "framer": false,
+   "webflow": false,
+   "next": false,
+   "video": 1,
+   "scripts": [
+    "762db344-9a0d4851fd3fd028.js",
+    "8098-03e57b618d8d06c0.js",
+    "main-app-45e08a92f777303a.js",
+    "0b0944fb-82dc1ad8342ff7c6.js",
+    "044109a6-551d1fdc02c8cc4e.js",
+    "a7c741d1-1ec17d1d21c9ec44.js",
+    "f6df61f5-fa6f62c22c98c8a7.js",
+    "6989-4be6e1d2331d2a77.js",
+    "3705-6606be8488f01963.js",
+    "6931-589f5801aafc6f45.js",
+    "9209-6bc6025bbc83184c.js",
+    "8987-97140c907dcad5e0.js",
+    "1966-87e84dd722a07936.js",
+    "1046-e1e93be7b4880507.js",
+    "8793-30b866811f712cbe.js",
+    "63-da5756612970d7ae.js",
+    "2010-8920352cec663bc6.js",
+    "page-7d5d6e3bfbb9ffab.js",
+    "9868-37d0b507e4dc0606.js",
+    "3404-9855cf3ab8015a43.js",
+    "layout-58648405aa4b5bb3.js",
+    "not-found-ff81b3b3be1f651d.js",
+    "not-found-4f6b113eaa21a82b.js",
+    "layout-ef923d0b9a3b0478.js",
+    "polyfills-42372ed130431b0a.js"
+   ]
+  },
+  "height": 900
+ }
+}

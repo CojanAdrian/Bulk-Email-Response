@@ -1,0 +1,156 @@
+{
+ "url": "https://dwell.au/",
+ "desktop": {
+  "title": "Dwell | A new way home",
+  "h1": {
+   "sel": "h1",
+   "font": "bo, Georgia, serif",
+   "size": "160px",
+   "weight": "360",
+   "lh": "147.2px",
+   "ls": "-4.80001px",
+   "color": "rgb(170, 209, 238)",
+   "tt": "lowercase"
+  },
+  "h2": {
+   "sel": "h2",
+   "font": "bo, Georgia, serif",
+   "size": "140.849px",
+   "weight": "359",
+   "lh": "108.454px",
+   "ls": "-8.45094px",
+   "color": "rgb(170, 209, 238)",
+   "tt": "none"
+  },
+  "p": {
+   "sel": "p",
+   "font": "fr, monospace",
+   "size": "14px",
+   "weight": "400",
+   "lh": "14.7px",
+   "ls": "-0.42px",
+   "color": "rgb(55, 55, 16)",
+   "tt": "uppercase"
+  },
+  "a": {
+   "sel": "nav a",
+   "font": "fr, monospace",
+   "size": "12px",
+   "weight": "400",
+   "lh": "12px",
+   "ls": "-0.36px",
+   "color": "rgb(170, 209, 238)",
+   "tt": "uppercase"
+  },
+  "button": {
+   "sel": "button",
+   "font": "bo, Georgia, serif",
+   "size": "48px",
+   "weight": "360",
+   "lh": "45.6px",
+   "ls": "normal",
+   "color": "rgb(55, 55, 16)",
+   "tt": "none"
+  },
+  "bodyBg": "rgb(22, 22, 5)",
+  "htmlBg": "rgb(22, 22, 5)",
+  "fonts": [
+   [
+    "bo",
+    925
+   ],
+   [
+    "fr",
+    409
+   ],
+   [
+    "",
+    5
+   ]
+  ],
+  "transitions": [
+   [
+    "0.8s cubic-bezier(0.19",
+    36
+   ],
+   [
+    "0.4s linear",
+    23
+   ],
+   [
+    "0.3s linear",
+    17
+   ],
+   [
+    "0.22s ease-out",
+    13
+   ],
+   [
+    "0.36s cubic-bezier(0.45",
+    6
+   ],
+   [
+    "1.2s cubic-bezier(0.19",
+    3
+   ]
+  ],
+  "colors": [
+   [
+    "rgb(170, 209, 238)",
+    668
+   ],
+   [
+    "rgb(245, 244, 237)",
+    293
+   ],
+   [
+    "rgb(55, 55, 16)",
+    136
+   ],
+   [
+    "rgb(218, 217, 210)",
+    116
+   ],
+   [
+    "rgb(93, 93, 73)",
+    60
+   ],
+   [
+    "rgb(22, 22, 5)",
+    54
+   ],
+   [
+    "rgb(29, 31, 17)",
+    28
+   ],
+   [
+    "rgb(84, 84, 84)",
+    14
+   ],
+   [
+    "rgba(218, 217, 210, 0.04)",
+    13
+   ],
+   [
+    "rgb(0, 0, 0)",
+    12
+   ]
+  ],
+  "libs": {
+   "gsap": false,
+   "ScrollTrigger": false,
+   "lenis": false,
+   "three": true,
+   "canvasCount": 1,
+   "webgl": true,
+   "framer": false,
+   "webflow": false,
+   "next": false,
+   "video": 13,
+   "scripts": [
+    "_-brxk6qqe.js"
+   ]
+  },
+  "height": 900
+ }
+}

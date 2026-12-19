@@ -1,0 +1,169 @@
+{
+ "url": "https://interfere.com/",
+ "desktop": {
+  "title": "Production visibility for teams that ship fast › Interfere",
+  "h1": {
+   "sel": "h1",
+   "font": "InterVariable, \"InterVariable Fallback\", sans-serif",
+   "size": "56px",
+   "weight": "550",
+   "lh": "56px",
+   "ls": "-0.56px",
+   "color": "rgba(0, 0, 0, 0.875)",
+   "tt": "none"
+  },
+  "h2": {
+   "sel": "h2",
+   "font": "InterVariable, \"InterVariable Fallback\", sans-serif",
+   "size": "15px",
+   "weight": "400",
+   "lh": "24px",
+   "ls": "normal",
+   "color": "rgba(0, 0, 0, 0.608)",
+   "tt": "none"
+  },
+  "p": {
+   "sel": "p",
+   "font": "InterVariable, \"InterVariable Fallback\", sans-serif",
+   "size": "13px",
+   "weight": "500",
+   "lh": "20px",
+   "ls": "normal",
+   "color": "rgba(0, 0, 0, 0.875)",
+   "tt": "none"
+  },
+  "a": {
+   "sel": "nav a",
+   "font": "InterVariable, \"InterVariable Fallback\", sans-serif",
+   "size": "13px",
+   "weight": "450",
+   "lh": "16px",
+   "ls": "normal",
+   "color": "rgba(0, 0, 0, 0.608)",
+   "tt": "none"
+  },
+  "button": {
+   "sel": "button",
+   "font": "InterVariable, \"InterVariable Fallback\", sans-serif",
+   "size": "13px",
+   "weight": "450",
+   "lh": "16px",
+   "ls": "normal",
+   "color": "rgba(0, 0, 0, 0.608)",
+   "tt": "none"
+  },
+  "bodyBg": "rgb(255, 255, 255)",
+  "htmlBg": "rgb(255, 255, 255)",
+  "fonts": [
+   [
+    "InterVariable",
+    2110
+   ],
+   [
+    "BerkeleyMono",
+    295
+   ],
+   [
+    "HeldaneText",
+    27
+   ],
+   [
+    "DepartureMono",
+    3
+   ]
+  ],
+  "transitions": [
+   [
+    "0.2s cubic-bezier(0",
+    36
+   ],
+   [
+    "0.15s cubic-bezier(0",
+    19
+   ],
+   [
+    "0.15s cubic-bezier(0.4",
+    16
+   ],
+   [
+    "0.3s cubic-bezier(0",
+    11
+   ],
+   [
+    "0.2s cubic-bezier(0.23",
+    7
+   ],
+   [
+    "0.3s cubic-bezier(0.4",
+    3
+   ]
+  ],
+  "colors": [
+   [
+    "rgba(0, 0, 0, 0.875)",
+    1404
+   ],
+   [
+    "rgba(0, 0, 0, 0.447)",
+    366
+   ],
+   [
+    "rgba(0, 0, 0, 0.608)",
+    173
+   ],
+   [
+    "rgba(0, 0, 0, 0.267)",
+    101
+   ],
+   [
+    "rgba(0, 134, 240, 0.98)",
+    95
+   ],
+   [
+    "rgba(0, 0, 0, 0.06)",
+    90
+   ],
+   [
+    "rgba(0, 0, 0, 0.15)",
+    75
+   ],
+   [
+    "rgb(255, 255, 255)",
+    72
+   ],
+   [
+    "rgb(91, 91, 214)",
+    60
+   ],
+   [
+    "rgb(233, 61, 130)",
+    32
+   ]
+  ],
+  "libs": {
+   "gsap": false,
+   "ScrollTrigger": false,
+   "lenis": false,
+   "three": false,
+   "canvasCount": 0,
+   "webgl": false,
+   "framer": false,
+   "webflow": false,
+   "next": false,
+   "video": 0,
+   "scripts": [
+    "uwt.js",
+    "insight.min.js",
+    "gtm.js",
+    "",
+    "main.js",
+    "",
+    "tracker.iife.js",
+    "gtm.js",
+    "index-rFTPgXuv.js",
+    "vce701823e78c4301a35b7e07294d87301792088814092"
+   ]
+  },
+  "height": 7262
+ }
+}

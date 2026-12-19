@@ -1,0 +1,143 @@
+{
+ "url": "https://www.topology.vc/",
+ "desktop": {
+  "title": "Topology",
+  "h1": {
+   "sel": "h1",
+   "font": "Magnetik, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Hel",
+   "size": "135px",
+   "weight": "300",
+   "lh": "121.5px",
+   "ls": "-1.35px",
+   "color": "rgb(255, 255, 255)",
+   "tt": "none"
+  },
+  "h2": {
+   "sel": "h2",
+   "font": "Magnetik, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Hel",
+   "size": "75px",
+   "weight": "300",
+   "lh": "112.5px",
+   "ls": "normal",
+   "color": "rgb(255, 255, 255)",
+   "tt": "none"
+  },
+  "p": {
+   "sel": "p",
+   "font": "LazareGrotesk, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto,",
+   "size": "24px",
+   "weight": "300",
+   "lh": "24px",
+   "ls": "0.45px",
+   "color": "rgb(255, 255, 255)",
+   "tt": "none"
+  },
+  "a": {
+   "sel": "nav a",
+   "font": "\"Space Mono\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, ",
+   "size": "12px",
+   "weight": "400",
+   "lh": "18px",
+   "ls": "normal",
+   "color": "rgb(0, 0, 238)",
+   "tt": "none"
+  },
+  "button": {
+   "sel": "button",
+   "font": "\"Space Mono\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, ",
+   "size": "12px",
+   "weight": "400",
+   "lh": "18px",
+   "ls": "normal",
+   "color": "rgb(0, 0, 0)",
+   "tt": "none"
+  },
+  "bodyBg": "rgb(21, 21, 21)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "\"Space Mono\"",
+    331
+   ],
+   [
+    "Magnetik",
+    41
+   ],
+   [
+    "LazareGrotesk",
+    39
+   ]
+  ],
+  "transitions": [
+   [
+    "0.3s ease",
+    32
+   ],
+   [
+    "0.3s ease-out",
+    18
+   ],
+   [
+    "0.4s ease",
+    8
+   ]
+  ],
+  "colors": [
+   [
+    "rgb(0, 0, 0)",
+    110
+   ],
+   [
+    "rgb(0, 0, 238)",
+    87
+   ],
+   [
+    "rgb(228, 226, 216)",
+    84
+   ],
+   [
+    "rgb(255, 255, 255)",
+    81
+   ],
+   [
+    "rgb(155, 155, 155)",
+    46
+   ],
+   [
+    "rgb(66, 66, 66)",
+    7
+   ],
+   [
+    "rgb(167, 180, 186)",
+    4
+   ],
+   [
+    "rgb(219, 219, 219)",
+    3
+   ],
+   [
+    "rgb(21, 21, 21)",
+    1
+   ]
+  ],
+  "libs": {
+   "gsap": false,
+   "ScrollTrigger": false,
+   "lenis": true,
+   "three": true,
+   "canvasCount": 1,
+   "webgl": true,
+   "framer": false,
+   "webflow": false,
+   "next": false,
+   "video": 0,
+   "scripts": [
+    "js",
+    "index-BnOxIEqG.js",
+    "script.js",
+    "vce701823e78c4301a35b7e07294d87301792088814092"
+   ]
+  },
+  "height": 10283
+ }
+}

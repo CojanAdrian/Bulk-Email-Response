@@ -1,0 +1,81 @@
+{
+ "url": "https://www.threejspunk.com/",
+ "desktop": {
+  "title": "Threejs-Punk Drive | Cyberpunk driving game in WebGPU & Three.js by Anderson Mancini and Sunag",
+  "h1": null,
+  "h2": null,
+  "p": {
+   "sel": "p",
+   "font": "Orbitron, sans-serif",
+   "size": "48px",
+   "weight": "500",
+   "lh": "48px",
+   "ls": "-1.92px",
+   "color": "rgb(232, 234, 237)",
+   "tt": "none"
+  },
+  "a": null,
+  "button": null,
+  "bodyBg": "rgb(27, 27, 27)",
+  "htmlBg": "rgb(27, 27, 27)",
+  "fonts": [
+   [
+    "\"Times New Roman\"",
+    8
+   ],
+   [
+    "Orbitron",
+    2
+   ]
+  ],
+  "transitions": [
+   [
+    "0.22s ease",
+    2
+   ],
+   [
+    "0.32s ease",
+    1
+   ],
+   [
+    "0.18s ease",
+    1
+   ]
+  ],
+  "colors": [
+   [
+    "rgb(232, 234, 237)",
+    7
+   ],
+   [
+    "rgb(0, 0, 0)",
+    2
+   ],
+   [
+    "rgb(10, 10, 10)",
+    1
+   ],
+   [
+    "rgba(232, 234, 237, 0.55)",
+    1
+   ]
+  ],
+  "libs": {
+   "gsap": false,
+   "ScrollTrigger": false,
+   "lenis": false,
+   "three": true,
+   "canvasCount": 1,
+   "webgl": true,
+   "framer": false,
+   "webflow": false,
+   "next": false,
+   "video": 0,
+   "scripts": [
+    "js",
+    "index-BF0aHqAk.js"
+   ]
+  },
+  "height": 900
+ }
+}
