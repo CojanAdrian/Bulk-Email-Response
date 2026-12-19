@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nightline · The Bridge (concept)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..700&family=Geist+Mono:wght@300..600&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060709; --s1:#0b0d10; --s2:#101317; --line:rgba(233,236,240,.07); --line2:rgba(233,236,240,.13);
+  --t1:#E9ECF0; --t2:rgba(233,236,240,.62); --t3:rgba(233,236,240,.40); --t4:rgba(233,236,240,.22);
+  --sys:#8CCBFF; --sys-d:rgba(140,203,255,.14);   /* the system / copilot voice */
+  --gold:#E6C27A; --gold-d:rgba(230,194,122,.14);  /* proven lanes, money */
+  --hot:#FF8A3D;  --hot-d:rgba(255,138,61,.14);    /* carriers asking */
+  --risk:#FF5D52; --risk-d:rgba(255,93,82,.14);    /* something will go wrong */
+  --ok:#7FE0B0;
+  --ez:cubic-bezier(.23,1,.32,1); --ez2:cubic-bezier(.19,1,.22,1); --io:cubic-bezier(.76,0,.24,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--t1);font:400 13px/1.45 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.mono{font-family:'Geist Mono',monospace}
+.cap{font:500 10px/1.4 'Geist Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--t3)}
+.num{font-family:'Geist Mono',monospace;font-variant-numeric:tabular-nums}
+
+/* ---------- atmosphere ---------- */
+#atmo{position:fixed;inset:0;pointer-events:none;z-index:0}
+#atmo .haze{position:absolute;inset:-20%;background:
+  radial-gradient(40% 35% at 30% 20%,rgba(140,203,255,.055),transparent 70%),
+  radial-gradient(35% 30% at 75% 85%,rgba(230,194,122,.035),transparent 70%);animation:drift 40s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(4%,-3%)}}
+#atmo .grid{position:absolute;inset:-40px;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:64px 64px;opacity:.35;
+  mask-image:radial-gradient(70% 60% at 50% 45%,#000,transparent);transition:transform 1.2s var(--ez)}
+#atmo .grain{position:absolute;inset:-50%;opacity:.05;mix-blend-mode:screen;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:grain .8s steps(4) infinite}
+@keyframes grain{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-2%)}75%{transform:translate(-1%,-3%)}}
+
+/* ---------- boot ---------- */
+#boot{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column}
+#boot .bline{position:absolute;left:0;right:0;top:50%;height:1px;background:linear-gradient(90deg,transparent,var(--sys),transparent);transform:scaleX(0);opacity:.8}
+#boot .mark{font:600 13px 'Geist Mono';letter-spacing:.5em;color:var(--t1);opacity:0;margin-bottom:34px;padding-left:.5em}
+#boot .checks{width:420px;min-height:132px}
+#boot .chk{display:flex;justify-content:space-between;font:400 12px/2 'Geist Mono';color:var(--t3);opacity:0;transform:translateY(6px)}
+#boot .chk b{font-weight:400;color:var(--t2)}
+#boot .chk .st{color:var(--sys)}
+#boot .brief{margin-top:30px;font:300 30px/1.25 Geist;letter-spacing:-.6px;text-align:center;max-width:760px;min-height:76px}
+#boot .brief em{font-style:normal;color:var(--sys)}
+#boot .skip{position:absolute;bottom:28px;right:32px}
+#boot .skip:hover{color:var(--t1)}
+
+/* ---------- shell ---------- */
+#app{position:fixed;inset:0;z-index:1;display:grid;grid-template-rows:46px 92px 1fr 58px;padding:0 18px}
+.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.wm{font:600 11.5px 'Geist Mono';letter-spacing:.42em;display:flex;align-items:center;gap:10px}
+.wm i{width:7px;height:7px;border-radius:50%;background:var(--sys);box-shadow:0 0 12px var(--sys);animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.nav{display:flex;gap:2px}
+.nav a{padding:6px 11px;font:500 10.5px 'Geist Mono';letter-spacing:.1em;text-transform:uppercase;color:var(--t3);cursor:pointer;border-radius:4px;transition:color .2s,background .2s}
+.nav a:hover{color:var(--t1)} .nav a.on{color:var(--t1);background:rgba(255,255,255,.05)}
+.tr{display:flex;align-items:center;gap:20px}
+.mkt{display:flex;gap:14px;font:400 11px 'Geist Mono';color:var(--t3)} .mkt b{font-weight:400;color:var(--t2)} .up{color:var(--ok)!important} .dn{color:var(--risk)!important}
+.clock{font:400 11px 'Geist Mono';color:var(--t2)}
+.me{width:26px;height:26px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font:500 10px 'Geist Mono';color:var(--t2)}
+.help{width:26px;height:26px;border-radius:50%;border:1px solid var(--line2);font:500 12px 'Geist Mono';color:var(--t2)}
+.help.on{background:var(--sys);color:#06080a;border-color:var(--sys)}
+
+/* instruments */
+.inst{display:grid;grid-template-columns:1.25fr repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.ins{padding:14px 18px 12px;border-right:1px solid var(--line);position:relative;display:flex;flex-direction:column;justify-content:space-between}
+.ins:last-child{border-right:0}
+.ins{min-width:0;overflow:hidden}
+.ins .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ins .v{font:250 34px/1 Geist;letter-spacing:-1.4px;font-variant-numeric:tabular-nums}
+.ins .v small{font-size:14px;letter-spacing:0;color:var(--t3);margin-left:6px;font-weight:400}
+.ins .sub{font:400 11px 'Geist Mono';color:var(--t3)}
+.ins svg{position:absolute;right:16px;top:16px}
+.ins svg.spark{top:auto;bottom:30px;opacity:.8}
+.ins.risk .v{color:var(--risk)}
+.ins.gold .v{color:var(--gold)}
+
+/* main grid */
+.main{position:relative;display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) minmax(0,340px);min-height:0}
+.col{min-width:0}
+@media (max-width:1300px){.main{grid-template-columns:158px minmax(0,1fr) 284px}.stg .lbl{font-size:12.5px}.sig p{font-size:12.5px}.mkt{display:none!important}.nav a{padding:6px 8px}}
+.col{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);transition:filter .7s var(--ez),opacity .7s var(--ez)}
+.col:last-child{border-right:0}
+.colh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 10px}
+body.focus .col{filter:blur(6px) brightness(.5)}
+body.focus .inst{filter:brightness(.7);transition:filter .7s}
+
+/* pipeline */
+.pipe{padding:0 10px 10px;overflow:auto;scrollbar-width:none}
+.stg{position:relative;display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:8px;padding:9px 8px;border-radius:5px;cursor:pointer;transition:background .2s}
+.stg:hover{background:rgba(255,255,255,.03)} .stg.on{background:rgba(255,255,255,.06)}
+.stg .dot{width:7px;height:7px;border-radius:50%;border:1px solid var(--t3);justify-self:center;position:relative;z-index:1;background:var(--bg)}
+.stg::before{content:'';position:absolute;left:14.5px;top:-9px;bottom:-9px;width:1px;background:var(--line2)}
+.stg:first-child::before{top:50%} .stg:last-child::before{bottom:50%}
+.stg .n{font:400 13px 'Geist Mono';color:var(--t2)}
+.stg .lbl{font-size:13px}
+.stg .bar{grid-column:2/4;height:2px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden;margin-top:-2px}
+.stg .bar i{display:block;height:100%;background:var(--t3)}
+.stg.warn .dot{border-color:var(--risk);background:var(--risk);box-shadow:0 0 10px var(--risk)} .stg.warn .n{color:var(--risk)}
+.stg.hotc .dot{border-color:var(--hot);background:var(--hot)}
+.stg.okc .dot{border-color:var(--ok)}
+.sep{margin:12px 8px 6px}
+
+/* board */
+.center{position:relative}
+.boardh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 10px}
+.filters{display:flex;gap:6px}
+.chip{font:500 10px 'Geist Mono';letter-spacing:.08em;text-transform:uppercase;padding:5px 8px;border:1px solid var(--line2);border-radius:4px;color:var(--t2)}
+.chip.x{border-color:var(--sys);color:var(--sys)}
+.tbl{flex:1;overflow:auto;padding:0 8px 8px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.08) transparent}
+.th,.tr2{display:grid;grid-template-columns:minmax(0,1fr) 78px 96px minmax(0,150px);gap:14px;align-items:center;padding:0 10px}
+.th{height:30px;border-bottom:1px solid var(--line)}
+.tr2{height:62px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .18s;position:relative}
+.tr2:hover{background:rgba(255,255,255,.025)}
+.tr2 .id{font:400 11.5px 'Geist Mono';color:var(--t3)}
+.lane{font-family:'Roboto Flex';font-weight:600;font-size:15.5px;letter-spacing:0;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane i{font-family:Geist;font-style:normal;text-transform:none;font-weight:300;color:var(--t3);margin:0 6px;font-size:13px}
+.lsub{font:400 11px 'Geist Mono';color:var(--t3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gold .lane{color:var(--gold)}
+.due{font:400 12px 'Geist Mono'} .due.soon{color:var(--risk)}
+.money{font:400 12.5px 'Geist Mono';text-align:right} .money small{display:block;color:var(--t3);font-size:10.5px}
+.match{display:flex;align-items:center;gap:8px;font-size:12.5px;min-width:0}
+.match .fit{font:500 10.5px 'Geist Mono';padding:2px 5px;border-radius:3px;background:var(--sys-d);color:var(--sys)}
+.match .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.match .ask{font:500 10.5px 'Geist Mono';color:var(--hot)}
+.st{font:500 10px 'Geist Mono';letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:7px;color:var(--t2)}
+.st i{width:6px;height:6px;border-radius:50%;background:var(--t3)}
+.st.risk{color:var(--risk)} .st.risk i{background:var(--risk);box-shadow:0 0 8px var(--risk);animation:pulse 1.4s infinite}
+.st.ok i{background:var(--ok)} .st.hot i{background:var(--hot)} .st.sys i{background:var(--sys)}
+
+/* focus stage */
+.stage{position:absolute;inset:0;background:rgba(6,7,9,.86);backdrop-filter:blur(3px);z-index:5;display:none;flex-direction:column;padding:20px 34px 18px;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.1) transparent}
+.stage::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--sys),transparent);transform:scaleX(0);transition:transform 1s var(--ez2)}
+.stage.in::before{transform:scaleX(1)}
+.stage.on{display:flex}
+.stage .back{align-self:flex-start;margin-bottom:12px}
+.stage .back:hover{color:var(--t1)}
+.ttl{display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap}
+.ttl .big{font-family:'Roboto Flex';font-weight:650;text-transform:uppercase;font-size:clamp(40px,5vw,74px);line-height:.86;letter-spacing:-.01em;overflow:hidden}
+.ttl .big span{display:inline-block;transform:translateY(105%);transition:transform .9s var(--ez2)}
+.stage.in .ttl .big span{transform:none}
+.ttl .to{font:300 22px Geist;color:var(--t3);padding-bottom:6px}
+.meta{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap;opacity:0;transition:opacity .6s .35s}
+.stage.in .meta{opacity:1}
+.meta div{font:400 12px 'Geist Mono';color:var(--t2)} .meta div span{color:var(--t3);margin-right:6px}
+/* timeline */
+.tl{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin:22px 0 6px;position:relative}
+.tl::before{content:'';position:absolute;left:0;right:0;top:5px;height:1px;background:var(--line2)}
+.tl .prog{position:absolute;left:0;top:5px;height:1px;background:var(--sys);box-shadow:0 0 8px var(--sys);width:0;transition:width 1.2s .3s var(--ez2)}
+.tl .pt{position:relative;padding-top:18px}
+.tl .pt::before{content:'';position:absolute;left:0;top:1px;width:9px;height:9px;border-radius:50%;background:var(--bg);border:1px solid var(--t4)}
+.tl .pt.done::before{background:var(--sys);border-color:var(--sys)}
+.tl .pt.now::before{background:var(--bg);border-color:var(--sys);box-shadow:0 0 0 4px var(--sys-d)}
+.tl .pt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font:500 10px 'Geist Mono';letter-spacing:.1em;text-transform:uppercase;color:var(--t2)}
+.tl .pt span{font:400 10.5px 'Geist Mono';color:var(--t3)}
+/* stage grid */
+.sg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;margin-top:20px;opacity:0;transform:translateY(12px);transition:opacity .7s .45s,transform 1s .45s var(--ez2)}
+.stage.in .sg{opacity:1;transform:none}
+.card{border:1px solid var(--line);border-radius:8px;background:rgba(11,13,16,.7);padding:14px 16px}
+.card h4{font:500 10px 'Geist Mono';letter-spacing:.12em;text-transform:uppercase;color:var(--t3);font-weight:500;margin-bottom:12px;display:flex;justify-content:space-between}
+/* rate scope */
+.scope{position:relative;height:100px;margin:6px 40px 4px}
+.scope .band{position:absolute;top:40px;height:16px;border-radius:2px;background:linear-gradient(90deg,rgba(140,203,255,.06),rgba(140,203,255,.22),rgba(140,203,255,.06));border-left:1px solid rgba(140,203,255,.4);border-right:1px solid rgba(140,203,255,.4)}
+.scope .axis{position:absolute;left:0;right:0;top:48px;height:1px;background:var(--line2)}
+.scope .mk{position:absolute;top:0;bottom:0;width:0}
+.scope .mk::before{content:'';position:absolute;left:-.5px;top:26px;height:44px;width:1px;background:currentColor}
+.scope .mk b{position:absolute;transform:translateX(-50%);white-space:nowrap;font:500 10px 'Geist Mono';letter-spacing:.06em;text-transform:uppercase;top:8px}
+.scope .mk b span{color:var(--t1);font-weight:400;margin-left:5px}
+.scope .mk.low b{top:80px}
+.scope .mk.low::before{top:30px}
+.scope .mk.cust{color:var(--gold)} .scope .mk.offer{color:var(--hot)} .scope .mk.tgt{color:var(--sys)}
+.scope .lbl{position:absolute;top:60px;font:400 10px 'Geist Mono';color:var(--t3);transform:translateX(-50%)}
+.mrow{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.mrow div{font:400 11px 'Geist Mono';color:var(--t3)} .mrow div b{display:block;font:300 22px Geist;letter-spacing:-.6px;color:var(--t1);margin-top:2px}
+.mrow div b.g{color:var(--gold)}
+/* lineup */
+.cr{display:grid;grid-template-columns:22px minmax(0,1fr) 80px 64px 70px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.cr:first-of-type{border-top:0}
+.cr .rk{font:400 11px 'Geist Mono';color:var(--t3)}
+.cr .nm{font-size:13px} .cr .nm small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:400 10.5px 'Geist Mono';color:var(--t3)}
+.cr .nm small .g{color:var(--gold)}
+.cr .odds{height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden} .cr .odds i{display:block;height:100%;background:var(--sys)}
+.cr .pr{font:400 12px 'Geist Mono';text-align:right}
+.cr button{font:500 10px 'Geist Mono';letter-spacing:.08em;text-transform:uppercase;padding:6px 0;border:1px solid var(--line2);border-radius:4px}
+.cr button:hover{border-color:var(--t2)}
+.cr button.sent{border-color:var(--ok);color:var(--ok)}
+.shield{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--ok);margin-right:5px;vertical-align:1px}
+.shield.w{background:var(--risk)}
+.acts{display:flex;gap:8px;margin-top:16px;opacity:0;transition:opacity .6s .7s}
+.stage.in .acts{opacity:1}
+.btn{font:500 10.5px 'Geist Mono';letter-spacing:.1em;text-transform:uppercase;padding:10px 14px;border:1px solid var(--line2);border-radius:5px;transition:border-color .2s,background .2s}
+.btn:hover{border-color:var(--t2)}
+.btn.p{background:var(--t1);color:var(--bg);border-color:var(--t1)}
+.btn.p:hover{background:#fff}
+
+/* signals */
+.sigs{flex:1;overflow:auto;padding:0 12px 12px;scrollbar-width:none;display:flex;flex-direction:column;gap:8px}
+.sig{flex-shrink:0;position:relative;border:1px solid var(--line);border-radius:7px;padding:12px 13px 11px 15px;background:rgba(11,13,16,.6);overflow:hidden;transition:opacity .4s,transform .4s var(--ez),border-color .3s}
+.sig::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--t3)}
+.sig.risk::before{background:var(--risk)} .sig.hot::before{background:var(--hot)} .sig.gold::before{background:var(--gold)} .sig.sys::before{background:var(--sys)}
+.sig .k{display:flex;justify-content:space-between;margin-bottom:5px}
+.sig .k .cap{color:var(--t3)} .sig.risk .k .cap:first-child{color:var(--risk)} .sig.hot .k .cap:first-child{color:var(--hot)} .sig.gold .k .cap:first-child{color:var(--gold)} .sig.sys .k .cap:first-child{color:var(--sys)}
+.sig p{font-size:13px;line-height:1.45;color:var(--t1)}
+.sig p em{font-style:normal;color:var(--t2)}
+.sig .why{font:400 11px/1.5 'Geist Mono';color:var(--t3);margin-top:5px}
+.sig .sa{display:flex;gap:6px;margin-top:10px}
+.sig .sa button{font:500 10px 'Geist Mono';letter-spacing:.08em;text-transform:uppercase;padding:6px 9px;border:1px solid var(--line2);border-radius:4px;color:var(--t1)}
+.sig .sa button:hover{border-color:var(--t2)}
+.sig .sa button.p{background:var(--t1);color:var(--bg);border-color:var(--t1)}
+.sig.new{animation:sigin .9s var(--ez2)}
+.sig.new::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(140,203,255,.12) 50%,transparent 70%);transform:translateX(-100%);animation:sweep 1.1s .1s var(--ez) forwards}
+@keyframes sigin{from{opacity:0;transform:translateX(24px)}}
+@keyframes sweep{to{transform:translateX(100%)}}
+.sig.gone{opacity:0;transform:translateX(30px)}
+.quiet{font:400 11px/1.5 'Geist Mono';color:var(--t4);padding:8px 4px}
+
+/* copilot */
+.cop{position:relative;display:flex;align-items:center;gap:14px;border-top:1px solid var(--line)}
+.pres{position:absolute;left:0;right:0;top:-1px;height:1px;overflow:hidden}
+.pres i{position:absolute;top:0;height:1px;width:30%;left:-30%;background:linear-gradient(90deg,transparent,var(--sys),transparent)}
+.cop.think .pres i{animation:scan 1.1s linear infinite}
+@keyframes scan{to{left:100%}}
+.cop .me2{font:600 10.5px 'Geist Mono';letter-spacing:.3em;color:var(--sys);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.wave{display:flex;gap:2px;align-items:center;height:16px}
+.wave i{width:2px;height:4px;background:var(--sys);border-radius:1px;transition:height .15s}
+.cop input{flex:1;background:none;border:0;outline:none;color:var(--t1);font:400 14px Geist;height:100%}
+.cop input::placeholder{color:var(--t3)}
+.sugg{display:flex;gap:6px}
+.sugg button{font:500 10px 'Geist Mono';letter-spacing:.06em;padding:6px 9px;border:1px solid var(--line2);border-radius:20px;color:var(--t2);white-space:nowrap}
+.sugg button:hover{color:var(--t1);border-color:var(--t2)}
+.kbd{font:500 10px 'Geist Mono';color:var(--t3);border:1px solid var(--line2);border-radius:4px;padding:2px 5px}
+.reply{position:fixed;left:50%;bottom:70px;transform:translate(-50%,12px);width:min(720px,70vw);z-index:20;background:rgba(10,12,15,.94);backdrop-filter:blur(14px);border:1px solid var(--line2);border-radius:10px;padding:16px 18px;opacity:0;pointer-events:none;transition:opacity .35s,transform .5s var(--ez2);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.reply.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.reply .who{display:flex;justify-content:space-between;margin-bottom:8px}
+.reply .who .cap:first-child{color:var(--sys)}
+.reply .txt{font:300 17px/1.5 Geist;letter-spacing:-.2px;min-height:26px}
+.reply .txt b{font-weight:500}
+.reply .prop{margin-top:14px;display:none;border:1px solid var(--line2);border-radius:8px;padding:12px 14px;align-items:center;gap:14px}
+.reply .prop.on{display:flex}
+.reply .prop .pt2{flex:1;font-size:13px} .reply .prop .pt2 small{display:block;font:400 11px 'Geist Mono';color:var(--t3);margin-top:2px}
+
+/* toasts */
+.toast{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,12,15,.96);border:1px solid var(--line2);border-radius:8px;padding:9px 14px;font:400 12px 'Geist Mono';display:flex;gap:10px;align-items:center;animation:tin .4s var(--ez)}
+.toast b{color:var(--ok);font-weight:500}
+@keyframes tin{from{opacity:0;transform:translate(-50%,-8px)}}
+
+/* assemble (boot → app) */
+.asm{opacity:0;transform:translateY(10px)}
+.asm.go{opacity:1;transform:none;transition:opacity .9s var(--ez),transform 1.1s var(--ez2)}
+.drawline{position:relative}
+.drawline::after{content:'';position:absolute;left:0;bottom:-1px;height:1px;width:100%;background:var(--sys);transform-origin:left;transform:scaleX(0);opacity:.7}
+.drawline.go::after{animation:draw 1.2s var(--ez2) forwards}
+@keyframes draw{60%{transform:scaleX(1);opacity:.7}100%{transform:scaleX(1);opacity:0}}
+
+/* guided mode */
+.tip{position:fixed;z-index:40;max-width:250px;background:var(--sys);color:#06080a;border-radius:7px;padding:9px 11px;font:500 12px/1.4 Geist;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .4s var(--ez)}
+.tip b{display:block;font:600 10px 'Geist Mono';letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px}
+body.guide .tip{opacity:1;transform:none}
+body.guide .gz{outline:1px dashed rgba(140,203,255,.5);outline-offset:-4px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="atmo"><div class="haze"></div><div class="grid"></div><div class="grain"></div></div>
+
+<!-- BOOT -->
+<div id="boot">
+  <div class="bline"></div>
+  <div class="mark">NIGHTLINE</div>
+  <div class="checks"></div>
+  <div class="brief"></div>
+  <button class="skip cap">Skip ›</button>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header class="top asm drawline">
+    <div style="display:flex;align-items:center;gap:26px">
+      <div class="wm"><i></i>NIGHTLINE</div>
+      <nav class="nav"><a class="on">Bridge</a><a>Loads</a><a>Capacity</a><a>Tracking</a><a>Carriers</a><a>Customers</a><a>Money</a><a>Intel</a></nav>
+    </div>
+    <div class="tr">
+      <div class="mkt"><span>VAN <b>$2.14</b> <b class="up">▲1.2%</b></span><span>REEFER <b>$2.51</b> <b class="up">▲0.4%</b></span><span>FLAT <b>$2.38</b> <b class="dn">▼0.7%</b></span></div>
+      <div class="clock">FRI 19 DEC · <span class="ck"></span></div>
+      <button class="help" title="Guided mode: explains every part of the screen">?</button>
+      <div class="me">AC</div>
+    </div>
+  </header>
+
+  <section class="inst asm gz" data-tip="Instruments|Your day in five numbers. They update live as loads move.">
+    <div class="ins gold"><span class="cap">Gross margin today</span><div class="v num" data-count="4812" data-pre="$">$0</div><span class="sub">11.8% · 31 loads · avg $155</span>
+      <svg class="spark" width="90" height="26" viewBox="0 0 120 34" preserveAspectRatio="none"><polyline fill="none" stroke="rgba(230,194,122,.7)" stroke-width="1.2" points="0,28 12,26 24,27 36,20 48,22 60,15 72,17 84,10 96,12 108,6 120,4"/></svg></div>
+    <div class="ins"><span class="cap">Covered</span><div class="v num"><span data-count="23">0</span><small>/ 31</small></div><span class="sub">8 open · 3 pick up &lt; 24 h</span>
+      <svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="2"/><circle cx="17" cy="17" r="14" fill="none" stroke="#8CCBFF" stroke-width="2" stroke-dasharray="65 88" transform="rotate(-90 17 17)" stroke-linecap="round"/></svg></div>
+    <div class="ins"><span class="cap">In motion</span><div class="v num" data-count="18">0</div><span class="sub">16 on time · ETA updates every 15 min</span></div>
+    <div class="ins risk"><span class="cap">At risk</span><div class="v num" data-count="2">0</div><span class="sub">1 late to pickup · 1 insurance</span></div>
+    <div class="ins"><span class="cap">Cash</span><div class="v num" data-count="6">0<small>POD missing</small></div><span class="sub">$14,200 waiting to invoice</span></div>
+  </section>
+
+  <section class="main">
+    <!-- pipeline -->
+    <aside class="col side asm gz" data-tip="Pipeline|Every load, by where it is in its life. Click a stage to filter the board.">
+      <div class="colh"><span class="cap">Pipeline</span><span class="cap">31</span></div>
+      <div class="pipe"></div>
+    </aside>
+
+    <!-- center -->
+    <section class="col center asm gz" data-tip="The board|Your loads, sorted by what needs attention first. Click any load to open it.">
+      <div class="boardh"><span class="cap" id="bt">All active loads · sorted by urgency</span><div class="filters"><span class="chip x" id="fchip" style="display:none"></span><span class="chip">Mine</span><span class="chip">Team</span></div></div>
+      <div class="tbl">
+        <div class="th cap"><span>Load · lane</span><span>Pickup</span><span style="text-align:right">Rate · margin</span><span>Carrier · status</span></div>
+        <div class="rows"></div>
+      </div>
+    </section>
+
+    <div class="stage"></div>
+    <!-- signals -->
+    <aside class="col side asm gz" data-tip="Signals|What the system noticed that needs a human. Each comes with the reason and the fastest fix. Stale stuff disappears on its own.">
+      <div class="colh"><span class="cap">Signals</span><span class="cap" style="color:var(--sys)">● Live</span></div>
+      <div class="sigs"></div>
+    </aside>
+  </section>
+
+  <footer class="cop asm gz" data-tip="Copilot|Ask anything or give orders in plain English: “cover 48213”, “what's late?”, “draft the rate con”. Press / to start typing.">
+    <div class="pres"><i></i></div>
+    <div class="me2"><div class="wave"><i></i><i></i><i></i><i></i><i></i></div>NIGHTLINE</div>
+    <input placeholder="Ask or command…  e.g. “cover 48213”, “what's late?”, “how's my margin?”">
+    <div class="sugg"><button data-q="cover 48213">Cover 48213</button><button data-q="what's late?">What's late?</button><button data-q="how's my margin?">Margin</button></div>
+    <span class="kbd">/</span>
+  </footer>
+</div>
+
+<div class="reply"><div class="who"><span class="cap">Nightline</span><span class="cap rclose" style="cursor:pointer">Esc</span></div><div class="txt"></div>
+  <div class="prop"><div class="pt2"></div><button class="btn p pgo">Send offer</button><button class="btn pno">Not now</button></div></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+
+/* ---------- data ---------- */
+const STAGES=[['quote','Quoting'],['open','Open'],['offered','Offered'],['booked','Booked'],['disp','Dispatched'],['transit','In transit'],['deliv','Delivered'],['pod','POD missing'],['inv','Invoiced']];
+const L=[
+ {id:'48231',o:'Laredo',os:'TX',d:'Columbus',ds:'OH',mi:1420,eq:'VR',pu:'Today 06:00',due:-40,cust:3600,cost:3150,stage:'disp',car:'Copper Mesa',risk:'Not moving · 2h to appt',mkt:[2980,3240,3520]},
+ {id:'48219',o:'Dallas',os:'TX',d:'Memphis',ds:'TN',mi:452,eq:'R',pu:'Sat 13:00',due:1020,cust:1480,cost:null,stage:'open',ask:3,best:['Hale Logistics',86,1300],mkt:[1180,1320,1460]},
+ {id:'48213',o:'Chicago',os:'IL',d:'Atlanta',ds:'GA',mi:716,eq:'V',pu:'Sat 08:00',due:720,cust:2350,cost:null,stage:'offered',proven:3,best:['Ruiz Freight',92,1950],mkt:[1850,2060,2310]},
+ {id:'48230',o:'Newark',os:'NJ',d:'Charlotte',ds:'NC',mi:627,eq:'V',pu:'Mon 07:00',due:3600,cust:1900,cost:null,stage:'open',proven:2,best:['Garden State Haul',88,1580],mkt:[1490,1620,1780]},
+ {id:'48235',o:'Seattle',os:'WA',d:'Dallas',ds:'TX',mi:2080,eq:'R',pu:'Sat 05:00',due:680,cust:5200,cost:null,stage:'open',best:['Cascade Reefer',61,4650],mkt:[4380,4720,5150]},
+ {id:'48244',o:'Miami',os:'FL',d:'Nashville',ds:'TN',mi:905,eq:'R',pu:'Sat 14:00',due:1080,cust:2950,cost:2480,stage:'booked',proven:1,car:'Sunline Logistics',risk:'Insurance expires Mon',mkt:[2390,2560,2790]},
+ {id:'48247',o:'Houston',os:'TX',d:'Atlanta',ds:'GA',mi:790,eq:'V',pu:'Tue 09:00',due:5200,cust:null,cost:null,stage:'quote',mkt:[1720,1890,2080]},
+ {id:'48240',o:'Denver',os:'CO',d:'Kansas City',ds:'MO',mi:600,eq:'V',pu:'Picked up',due:null,cust:1650,cost:1390,stage:'transit',car:'Front Range Carriers',eta:'On time · ETA 20:40',mkt:[1380,1510,1660]},
+ {id:'48222',o:'Los Angeles',os:'CA',d:'Phoenix',ds:'AZ',mi:372,eq:'V',pu:'Picked up',due:null,cost:960,cust:1150,stage:'transit',car:'Desert Line',eta:'On time · ETA 16:10',mkt:[880,990,1120]},
+ {id:'48250',o:'Columbus',os:'OH',d:'Detroit',ds:'MI',mi:170,eq:'V',pu:'Delivered',due:null,cust:780,cost:620,stage:'pod',car:'Lakeshore Freight',mkt:[560,640,720]},
+];
+const STAGE_COUNTS={quote:3,open:8,offered:5,booked:4,disp:3,transit:18,deliv:4,pod:6,inv:11};
+const wd=mi=>Math.max(30,Math.min(150,30+(mi-150)/(2200-150)*120));
+const fmtDue=m=>m==null?'—':m<0?`${Math.abs(m)}m late`:m<60?`in ${m}m`:m<1440?`in ${Math.floor(m/60)}h ${m%60?String(m%60).padStart(2,'0')+'m':''}`:`in ${Math.round(m/1440)}d`;
+function status(l){if(l.risk)return['risk',l.stage==='disp'?'At risk':'Check'];
+  return{quote:['sys','Quoting'],open:l.ask?['hot',`${l.ask} asking`]:['','Open'],offered:['sys','Offer out'],booked:['ok','Booked'],disp:['ok','Dispatched'],transit:['ok','In transit'],pod:['risk','POD missing']}[l.stage]||['','—']}
+const urgency=l=>(l.risk?0:1e6)+(l.due==null?5e5:l.due)-(l.ask||0)*60;
+
+/* ---------- pipeline ---------- */
+let filt=null;
+function renderPipe(){$('.pipe').innerHTML=STAGES.map(([k,n],i)=>{const c=STAGE_COUNTS[k],cls=k==='disp'||k==='pod'?'warn':k==='open'?'hotc':k==='transit'?'okc':'';
+  return`${i===6?'<div class="sep cap">After delivery</div>':''}<div class="stg ${cls} ${filt===k?'on':''}" data-k="${k}"><span class="dot"></span><span class="lbl">${n}</span><span class="n">${c}</span><span class="bar"><i style="width:${Math.min(100,c/18*100)}%"></i></span></div>`}).join('')}
+$('.pipe').addEventListener('click',e=>{const s=e.target.closest('.stg');if(!s)return;filt=filt===s.dataset.k?null:s.dataset.k;renderPipe();renderRows();
+  $('#fchip').style.display=filt?'':'none';$('#fchip').textContent=filt?STAGES.find(x=>x[0]===filt)[1]+' ×':'';$('#bt').textContent=filt?`${STAGES.find(x=>x[0]===filt)[1]} · ${STAGE_COUNTS[filt]} loads (showing sample)`:'All active loads · sorted by urgency'});
+$('#fchip').onclick=()=>$(`.stg[data-k="${filt}"]`).click();
+
+/* ---------- board ---------- */
+function renderRows(){const rows=L.filter(l=>!filt||l.stage===filt).sort((a,b)=>urgency(a)-urgency(b));
+  $('.rows').innerHTML=rows.map(l=>{const [sc,st]=status(l),m=l.cust&&(l.cost||(l.best&&l.best[2]));const marg=m?l.cust-(l.cost||l.best[2]):null;
+    return`<div class="tr2 ${l.proven?'gold':''}" data-id="${l.id}">
+      <div style="min-width:0"><div class="lane" style="font-variation-settings:'wdth' ${Math.min(112,wd(l.mi))|0}">${l.o}<i>→</i>${l.d}</div><div class="lsub">#${l.id} · ${l.mi.toLocaleString()} mi · ${l.eq}${l.proven?` · <span style="color:var(--gold)">★ proven</span>`:''}</div></div>
+      <span class="due ${l.due!=null&&l.due<180?'soon':''}">${l.due==null?l.pu:fmtDue(l.due)}</span>
+      <div class="money">${l.cust?money(l.cust):'<span style="color:var(--t3)">quote</span>'}<small>${marg!=null?(l.cost?'':'est ')+money(marg)+' · '+Math.round(marg/l.cust*100)+'%':''}</small></div>
+      <div style="min-width:0"><div class="match">${l.car?`<span class="nm">${l.car}</span>`:l.best?`<span class="fit">${l.best[1]}%</span><span class="nm">${l.best[0]}</span>`:'<span style="color:var(--t3)">no carrier yet</span>'}${l.ask?`<span class="ask">+${l.ask}</span>`:''}</div>
+      <span class="st ${sc}" style="margin-top:4px"><i></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.risk||l.eta||st}</span></span></div></div>`}).join('')}
+$('.rows').addEventListener('click',e=>{const r=e.target.closest('.tr2');if(r)openLoad(r.dataset.id)});
+
+/* ---------- focus stage ---------- */
+const TL=['Quoted','Posted','Offered','Booked','Dispatched','Picked up','Delivered','Paid'];
+const stIdx={quote:0,open:1,offered:2,booked:3,disp:4,transit:5,deliv:6,pod:6,inv:7};
+function lineup(l){const base=l.best?l.best[2]:l.cost||l.mkt[1]*.88;return[
+  [l.best?l.best[0]:'Ruiz Freight',l.best?l.best[1]:90,base,l.proven?'ran this lane 9×':'ran similar lanes',1],
+  ['Blue Ox Lines',81,base*1.03,l.proven?'ran this lane 4×':'2 loads with you',1],
+  ['K&T Carriers',74,base*1.05,'empty in '+l.o+' tomorrow',1],
+  ['Prairie Wind Trucking',58,base*.97,'new · MC 7 months',0]]}
+function openLoad(id){const l=L.find(x=>x.id===id),s=$('.stage');document.body.classList.add('focus');
+  const tgt=l.cost||Math.round((l.cust||l.mkt[1]*1.13)*.85),cust=l.cust||Math.round(l.mkt[1]*1.13),offer=l.best?l.best[2]:l.cost;
+  const lo=l.mkt[0]*.92,hi=Math.max(l.mkt[2],cust)*1.04,X=v=>((v-lo)/(hi-lo)*100).toFixed(1)+'%';
+  const idx=stIdx[l.stage];
+  s.innerHTML=`<button class="back cap">← Bridge <span class="kbd" style="margin-left:6px">Esc</span></button>
+   <div class="cap">#${l.id} · ${l.eq} · ${l.mi.toLocaleString()} mi${l.proven?' · <span style="color:var(--gold)">proven lane</span>':''}</div>
+   <div class="ttl" style="margin-top:8px"><div class="big" style="font-variation-settings:'wdth' ${wd(l.mi)|0},'opsz' 144"><span>${l.o}</span></div><div class="to">to</div><div class="big" style="font-variation-settings:'wdth' ${wd(l.mi)|0},'opsz' 144"><span style="transition-delay:.08s">${l.d}</span></div></div>
+   <div class="meta"><div><span>Pickup</span>${l.pu}</div><div><span>Customer</span>Midwest Paper Co.</div><div><span>Weight</span>38,500 lb</div><div><span>Ref</span>PO-77812</div>${l.risk?`<div style="color:var(--risk)"><span style="color:var(--risk)">⚠</span>${l.risk}</div>`:''}</div>
+   <div class="tl"><div class="prog"></div>${TL.map((t,i)=>`<div class="pt ${i<idx?'done':i===idx?'now':''}"><b>${t}</b><span>${i<idx?['Thu 14:02','Thu 14:05','Fri 09:10','Fri 11:40','Fri 16:20','Sat 06:10','—','—'][i]:i===idx?'now':''}</span></div>`).join('')}</div>
+   <div class="sg">
+     <div class="card"><h4><span>Rate scope</span><span>market · your history + DAT</span></h4>
+       <div class="scope"><div class="axis"></div><div class="band" style="left:${X(l.mkt[0])};width:calc(${X(l.mkt[2])} - ${X(l.mkt[0])})"></div>
+         <span class="lbl" style="left:${X(l.mkt[0])}">${money(l.mkt[0])}</span><span class="lbl" style="left:${X(l.mkt[2])}">${money(l.mkt[2])}</span>
+         <div class="mk tgt low" style="left:${X(tgt)}"><b>Your max<span>${money(tgt)}</span></b></div>
+         ${offer?`<div class="mk offer" style="left:${X(offer)}"><b>Best offer<span>${money(offer)}</span></b></div>`:''}
+         <div class="mk cust low" style="left:${X(cust)}"><b>Customer pays<span>${money(cust)}</span></b></div></div>
+       <div class="mrow"><div>Margin at best offer<b class="g">${offer?money(cust-offer):'—'}</b></div><div>Margin %<b>${offer?Math.round((cust-offer)/cust*100)+'%':'—'}</b></div><div>Market trend<b style="color:var(--ok)">▲ 3.1%</b></div></div></div>
+     <div class="card"><h4><span>Carrier lineup</span><span>ranked by fit</span></h4>
+       ${lineup(l).map((c,i)=>`<div class="cr"><span class="rk">0${i+1}</span><div class="nm">${c[0]}<small><span class="shield ${c[4]?'':'w'}"></span>${c[4]?'vetted':'check authority'} · <span class="${i===0&&l.proven?'g':''}">${c[3]}</span></small></div><div><div class="odds"><i style="width:${c[1]}%"></i></div><span class="cap" style="font-size:9.5px">${c[1]}% likely</span></div><span class="pr">${money(c[2])}</span><button class="offer-b">${l.stage==='open'||l.stage==='offered'?'Offer':'View'}</button></div>`).join('')}
+     </div>
+   </div>
+   <div class="acts">${l.stage==='open'||l.stage==='offered'?'<button class="btn p">Offer to top 3</button><button class="btn">Post to DAT + Truckstop</button>':l.risk?'<button class="btn p">Call driver</button><button class="btn">Find backup truck</button>':'<button class="btn p">Send update to customer</button>'}<button class="btn">Edit load</button><button class="btn">Copy #${l.id}</button></div>`;
+  s.classList.add('on');s.classList.remove('in');void s.offsetWidth;s.classList.add('in');setTimeout(()=>$('.tl .prog',s).style.width=(idx/(TL.length-1)*100)+'%',30);
+  $('.back',s).onclick=closeLoad;
+  $$('.offer-b',s).forEach(b=>b.onclick=()=>{if(b.textContent!=='Offer')return;b.textContent='Sent';b.classList.add('sent');toast(`Offer sent to ${b.closest('.cr').querySelector('.nm').firstChild.textContent.trim()} · rate con ready on accept`)})}
+function closeLoad(){document.body.classList.remove('focus');const s=$('.stage');s.classList.remove('in');setTimeout(()=>s.classList.remove('on'),250)}
+
+/* ---------- signals ---------- */
+const SIG=[
+ {c:'risk',k:'Pickup at risk',t:'2h 10m',p:'The truck for <b>#48231 Laredo → Columbus</b> hasn\'t moved in 3 hours. Pickup appointment is 06:00.',why:'Last GPS ping 03:12, 140 mi from shipper. Driver usually responds to SMS.',a:[['Text driver',1],['Find backup'],['Open','48231']]},
+ {c:'hot',k:'Truck matches open load',t:'just now',p:'<b>Hale Logistics</b> has a reefer empty in Dallas tomorrow. You have <b>#48219 Dallas → Memphis</b> uncovered.',why:'Hale offered $1,300 · vetted · 6 loads with you, 100% on time.',a:[['Book at $1,300',1],['Counter $1,250'],['Open','48219']]},
+ {c:'sys',k:'Market moved',t:'12 min',p:'Chicago → Atlanta vans are up <b>6%</b> since you posted. Your offer of $1,900 is now in the bottom 20% of the market.',why:'Raising to $1,950 keeps a 17% margin and matches Ruiz Freight\'s last rate.',a:[['Raise to $1,950',1],['Open','48213']]},
+ {c:'gold',k:'Proven lane',t:'',p:'<b>Ruiz Freight</b> ran Chicago → Atlanta 9 times with you. They haven\'t been offered <b>#48213</b> yet.',why:'92% likely to accept at $1,950 based on their history.',a:[['Offer to Ruiz',1],['Open','48213']]},
+ {c:'risk',k:'Compliance',t:'Mon',p:'<b>Sunline Logistics</b> insurance expires Monday. They\'re booked on <b>#48244</b>, delivering Sunday.',why:'Coverage still valid for this load. Request a new certificate before the next booking.',a:[['Request COI',1],['Open','48244']]},
+];
+function sigHTML(s,isNew){return`<div class="sig ${s.c} ${isNew?'new':''}"><div class="k"><span class="cap">${s.k}</span><span class="cap">${s.t}</span></div><p>${s.p}</p><div class="why">${s.why}</div>
+  <div class="sa">${s.a.map(a=>`<button class="${a[1]===1?'p':''}" ${typeof a[1]==='string'?`data-open="${a[1]}"`:''}>${a[0]}</button>`).join('')}</div></div>`}
+function renderSigs(){$('.sigs').innerHTML=SIG.map(s=>sigHTML(s)).join('')+'<div class="quiet">14 older inquiries filed away — those trucks are most likely covered. <u style="cursor:pointer">Show</u></div>'}
+$('.sigs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.open){openLoad(b.dataset.open);return}
+  const card=b.closest('.sig');toast(`${b.textContent} — done`);card.classList.add('gone');setTimeout(()=>card.remove(),400)});
+const LIVE=[
+ {c:'hot',k:'3 carriers asking',t:'just now',p:'Three carriers emailed about <b>#48235 Seattle → Dallas</b> in the last 20 minutes.',why:'Best: Cascade Reefer $4,650 (vetted). Two others not vetted yet — held back.',a:[['Reply to best',1],['Open','48235']]},
+ {c:'sys',k:'Delivered',t:'just now',p:'<b>#48222 Los Angeles → Phoenix</b> delivered 22 minutes early. POD photo received.',why:'Invoice drafted for Pacific Home Goods · $1,150.',a:[['Send invoice',1]]},
+];
+let li=0;function liveSig(){const s=LIVE[li++%LIVE.length];const d=document.createElement('div');d.innerHTML=sigHTML(s,true);$('.sigs').prepend(d.firstElementChild);speak()}
+
+/* ---------- copilot ---------- */
+const inp=$('.cop input'),rep=$('.reply');
+function speak(ms=900){const w=$$('.wave i');let t=0;const iv=setInterval(()=>{w.forEach(i=>i.style.height=(3+Math.random()*13)+'px');if((t+=90)>ms){clearInterval(iv);w.forEach(i=>i.style.height='4px')}},90)}
+async function typeTo(el,html){el.innerHTML='';const parts=html.split(/(<[^>]+>)/);let out='';for(const p of parts){if(p.startsWith('<')){out+=p;continue}for(const ch of p){out+=ch;el.innerHTML=out;if(!RM)await new Promise(r=>setTimeout(r,9))}}}
+async function ask(q){q=q.trim();if(!q)return;inp.value='';const cop=$('.cop');cop.classList.add('think');rep.classList.add('on');$('.prop',rep).classList.remove('on');$('.txt',rep).innerHTML='<span style="color:var(--t3)">…</span>';
+  await wait(650);cop.classList.remove('think');speak(1600);const ql=q.toLowerCase();let txt,prop=null;
+  if(/cover|48213|chicago/.test(ql)){txt='<b>#48213 Chicago → Atlanta</b> picks up Saturday 08:00. Best move: offer <b>Ruiz Freight</b> at <b>$1,950</b> — they ran this lane 9 times with you and are 92% likely to accept. That leaves you <b>$400 (17%)</b> margin. If they pass, Blue Ox and K&T follow automatically, 20 minutes apart.';prop=['Offer Ruiz Freight $1,950, then Blue Ox, then K&T','Tender waterfall · stops when one accepts · rate con sent on accept','Send offer']}
+  else if(/late|risk/.test(ql)){txt='One load is at risk: <b>#48231 Laredo → Columbus</b>. The truck hasn\'t moved in 3 hours and is 140 miles from a 06:00 appointment. I\'d text the driver now; if there\'s no answer in 15 minutes, I can line up a backup from 2 carriers empty near Laredo.';prop=['Text the driver of #48231','“Hi, it\'s Nightline for Copper Mesa load 48231 — what\'s your ETA to the shipper?”','Send text']}
+  else if(/margin|money|made/.test(ql)){txt='You\'re at <b>$4,812</b> gross margin today, <b>11.8%</b> across 31 loads — up from 10.9% this week. The strongest lane is Chicago → Atlanta (19%). Seattle → Dallas is thin at 10%; holding $4,650 there keeps it above your 10% floor.'}
+  else{txt=`Working on “${q}”. In the full product I can search loads, carriers and customers, draft emails and rate cons, and run actions — always asking before anything leaves the building.`}
+  await typeTo($('.txt',rep),txt);if(prop){$('.pt2',rep).innerHTML=`${prop[0]}<small>${prop[1]}</small>`;$('.pgo',rep).textContent=prop[2];$('.prop',rep).classList.add('on')}}
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')ask(inp.value);if(e.key==='Escape'){inp.blur();rep.classList.remove('on')}});
+$$('.sugg button').forEach(b=>b.onclick=()=>ask(b.dataset.q));
+$('.pgo',rep).onclick=()=>{rep.classList.remove('on');toast($('.pt2',rep).firstChild.textContent+' — on it');speak()};
+$('.pno',rep).onclick=()=>rep.classList.remove('on');$('.rclose',rep).onclick=()=>rep.classList.remove('on');
+addEventListener('keydown',e=>{if(e.target===inp)return;if(e.key==='/'){e.preventDefault();inp.focus()}if(e.key==='Escape'){if(document.body.classList.contains('focus'))closeLoad();rep.classList.remove('on')}if(e.key==='?')guide()});
+
+function toast(t){const d=document.createElement('div');d.className='toast';d.innerHTML=`<b>✓</b>${t}`;document.body.appendChild(d);setTimeout(()=>{d.style.transition='opacity .4s';d.style.opacity=0},2600);setTimeout(()=>d.remove(),3100)}
+
+/* ---------- guided mode ---------- */
+function guide(){const on=document.body.classList.toggle('guide');$('.help').classList.toggle('on',on);$$('.tip').forEach(t=>t.remove());if(!on)return;
+  $$('.gz').forEach(z=>{const [b,t]=z.dataset.tip.split('|'),r=z.getBoundingClientRect(),d=document.createElement('div');d.className='tip';d.innerHTML=`<b>${b}</b>${t}`;document.body.appendChild(d);
+    let x=r.left+16,y=r.top+14;if(z.classList.contains('cop')){y=r.top-90;x=r.left+r.width/2-125}if(z.classList.contains('center')){x=r.left+r.width/2-125;y=r.top+r.height/2-30}if(z.dataset.tip.startsWith('Pipeline')){x=r.left+8;y=r.bottom-120}d.style.left=Math.min(innerWidth-270,x)+'px';d.style.top=y+'px'})}
+$('.help').onclick=guide;
+
+/* ---------- clock + parallax ---------- */
+setInterval(()=>$('.ck').textContent=new Date().toTimeString().slice(0,5),1000);$('.ck').textContent=new Date().toTimeString().slice(0,5);
+addEventListener('mousemove',e=>{if(RM)return;const x=(e.clientX/innerWidth-.5),y=(e.clientY/innerHeight-.5);$('#atmo .grid').style.transform=`translate(${x*-14}px,${y*-10}px)`});
+
+/* ---------- boot ---------- */
+let skipped=false;
+async function boot(){const B=$('#boot');
+  $('.bline',B).animate([{transform:'scaleX(0)'},{transform:'scaleX(1)',opacity:.8},{transform:'scaleX(1)',opacity:0}],{duration:RM?1:1300,easing:'cubic-bezier(.19,1,.22,1)',fill:'forwards'});
+  await wait(500);if(skipped)return;$('.mark',B).animate([{opacity:0,letterSpacing:'1.2em'},{opacity:1,letterSpacing:'.5em'}],{duration:RM?1:1100,easing:'cubic-bezier(.19,1,.22,1)',fill:'forwards'});
+  const C=[['Email','214 messages read · 31 inquiries · 17 filed as noise'],['Load boards','31 loads live on DAT + Truckstop'],['Tracking','18 trucks reporting · 1 not moving'],['Market','rates synced · vans ▲1.2%'],['Compliance','92 carriers checked · 1 expiring']];
+  for(const [a,b] of C){await wait(260);if(skipped)return;const d=document.createElement('div');d.className='chk';d.innerHTML=`<span><b>${a}</b> &nbsp;${b}</span><span class="st">OK</span>`;$('.checks',B).appendChild(d);d.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:RM?1:500,easing:'cubic-bezier(.23,1,.32,1)',fill:'forwards'})}
+  await wait(380);if(skipped)return;speak(2200);
+  await typeTo($('.brief',B),'Good morning. <em>One truck is late</em> to pickup, and <em>Hale</em> has a reefer for your Dallas load.');
+  await wait(900);if(!skipped)reveal()}
+function reveal(){skipped=true;const B=$('#boot');B.animate([{opacity:1},{opacity:0}],{duration:RM?1:600,easing:'ease',fill:'forwards'}).onfinish=()=>B.remove();
+  const parts=$$('.asm');parts.forEach((p,i)=>setTimeout(()=>p.classList.add('go'),RM?0:120+i*110));setTimeout(()=>$('.top').classList.add('go'),100);
+  setTimeout(countUp,450);setTimeout(()=>{liveSig();setInterval(liveSig,16000)},5000)}
+function countUp(){$$('[data-count]').forEach(el=>{const to=+el.dataset.count,pre=el.dataset.pre||'',small=el.querySelector('small');const sm=small?small.outerHTML:'';const t0=performance.now(),d=RM?1:1200;
+  (function f(now){const e=Math.min(1,(now-t0)/d),v=Math.round(to*(1-(1-e)**3));el.innerHTML=pre+v.toLocaleString('en-US')+sm;if(e<1)requestAnimationFrame(f)})(t0)})}
+$('#boot .skip').onclick=reveal;$('#boot').addEventListener('click',e=>{if(!e.target.closest('.skip'))reveal()});
+addEventListener('keydown',()=>{if(document.getElementById('boot')&&!skipped)reveal()},{once:true});
+
+renderPipe();renderRows();renderSigs();
+document.fonts.ready.then(()=>location.hash==='#noboot'?reveal():boot());
+</script>
+</body>
+</html>

@@ -28,6 +28,12 @@
       "port": 4402
     },
     {
+      "name": "concept",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "4403", "--bind", "127.0.0.1", "--directory", "docs/design/concept"],
+      "port": 4403
+    },
+    {
       "name": "mockups",
       "runtimeExecutable": "python",
       "runtimeArgs": [
